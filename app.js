@@ -2,7 +2,7 @@ const boardEl=document.getElementById('board');
 const targetEl=document.getElementById('target');
 const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');
-const micBtn=document.getElementById('micBtn');
+const micStatusEl=document.getElementById('micStatus');
 const submitBtn=document.getElementById('submitBtn');
 const nextBtn=document.getElementById('nextBtn');
 const answerEl=document.getElementById('answer');
@@ -10,7 +10,7 @@ const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-let target=null, active=false, score=0, attempts=0, streak=0, recognition=null, listening=false;
+let target=null, active=false, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -60,27 +60,50 @@ function normalize(raw){
 }
 function start(){
   active=true;score=0;attempts=0;streak=0;updateStats();chooseSquare();
-  startBtn.textContent='Restart session';micBtn.disabled=false;submitBtn.disabled=false;nextBtn.disabled=false;
+  startBtn.textContent='Restart session';submitBtn.disabled=false;nextBtn.disabled=false;
   setStatus('Training started. Say the highlighted square.');
+  startListening();
 }
-function stopListening(){
-  if(recognition&&listening){try{recognition.stop()}catch(e){}}
-  listening=false;micBtn.classList.remove('listening');micBtn.textContent='🎙 Speak square';
-}
-function speak(){
+function startListening(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){setStatus('Voice recognition is not supported here. Use the text box instead.','bad');return}
-  if(listening){stopListening();return}
-  recognition=new SR();recognition.lang='en-IN';recognition.interimResults=false;recognition.maxAlternatives=3;
-  recognition.onstart=()=>{listening=true;micBtn.classList.add('listening');micBtn.textContent='Listening… tap to stop';setStatus('Listening. Say the square clearly.')};
-  recognition.onresult=e=>{const spoken=Array.from(e.results[0]).map(r=>r.transcript).join(' ');checkAnswer(spoken)};
-  recognition.onerror=e=>setStatus(e.error==='not-allowed'?'Allow microphone access in your browser settings.':'Could not hear that. Tap Speak square and try again.','bad');
-  recognition.onend=stopListening;
-  try{recognition.start()}catch(e){setStatus('Could not start the microphone. Try again.','bad')}
+  if(!SR){voiceEnabled=false;micStatusEl.textContent='🎙 Unsupported';setStatus('Voice recognition is not supported here. Use the text box instead.','bad');return}
+  voiceEnabled=true;
+  if(restartTimer){clearTimeout(restartTimer);restartTimer=null}
+  if(!recognition){
+    recognition=new SR();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=3;
+    recognition.onstart=()=>{listening=true;recognitionStarting=false;micStatusEl.textContent='🎙 Listening';micStatusEl.classList.add('listening')};
+    recognition.onresult=e=>{
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal){checkAnswer(Array.from(e.results[i]).map(r=>r.transcript).join(' '));break}
+      }
+    };
+    recognition.onerror=e=>{
+      if(e.error==='no-speech')return;
+      voiceEnabled=false;
+      micStatusEl.textContent='🎙 Voice off';micStatusEl.classList.remove('listening');
+      setStatus(e.error==='not-allowed'||e.error==='service-not-allowed'?'Allow microphone access in your browser settings.':'Voice recognition stopped. Use the text box or restart training.','bad');
+    };
+    recognition.onend=()=>{
+      listening=false;recognitionStarting=false;micStatusEl.classList.remove('listening');
+      if(voiceEnabled&&active){
+        micStatusEl.textContent='🎙 Reconnecting';
+        restartTimer=window.setTimeout(()=>{
+          restartTimer=null;
+          if(!voiceEnabled||!active)return;
+          recognitionStarting=true;
+          try{recognition.start()}catch(e){recognitionStarting=false;voiceEnabled=false;micStatusEl.textContent='🎙 Voice off';setStatus('Could not restart voice recognition. Use the text box or restart training.','bad')}
+        },250);
+      }else{
+        micStatusEl.textContent='🎙 Voice off';
+      }
+    };
+  }
+  if(listening||recognitionStarting)return;
+  recognitionStarting=true;
+  try{recognition.start()}catch(e){recognitionStarting=false;voiceEnabled=false;micStatusEl.textContent='🎙 Voice off';setStatus('Could not start the microphone. Allow access and restart training.','bad')}
 }
 buildBoard();
 startBtn.addEventListener('click',start);
-micBtn.addEventListener('click',speak);
 submitBtn.addEventListener('click',()=>checkAnswer(answerEl.value));
 answerEl.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer(answerEl.value)});
 nextBtn.addEventListener('click',()=>{if(active){chooseSquare();setStatus('Skipped. Find the new highlighted square.')}});

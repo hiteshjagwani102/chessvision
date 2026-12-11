@@ -16,7 +16,7 @@
     <header>
       <div class="eyebrow">CHESS TRAINING</div>
       <h1>Square Trainer</h1>
-      <p class="sub">Look at the highlighted square. Say its coordinate.</p>
+      <p class="sub">Say the highlighted square.</p>
     </header>
 
     <section class="stats" aria-label="Session statistics">
@@ -35,7 +35,7 @@
 
     <section class="controls">
       <button class="primary" id="startBtn">Start training</button>
-      <button class="mic" id="micBtn" disabled><span class="mic-icon">🎙</span> Speak square</button>
+      <div class="mic" id="micStatus" role="status" aria-live="polite">🎙 Auto on Start</div>
       <div class="manual">
         <label for="answer">Or enter it</label>
         <div class="answer-row">

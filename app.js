@@ -107,4 +107,4 @@ startBtn.addEventListener('click',start);
 submitBtn.addEventListener('click',()=>checkAnswer(answerEl.value));
 answerEl.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer(answerEl.value)});
 nextBtn.addEventListener('click',()=>{if(active){chooseSquare();setStatus('Skipped. Find the new highlighted square.')}});
-if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}

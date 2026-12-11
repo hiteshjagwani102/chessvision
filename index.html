@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Chess Square Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=9">
 </head>
 <body>
   <main class="app">
@@ -27,7 +27,7 @@
 
     <section class="board-wrap">
       <div class="board-tools">
-        <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↻</button>
+        <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↕</button>
         <label class="sr-only" for="timerMode">Time limit per square</label>
         <select id="timerMode">
           <option value="10">10 sec</option>
@@ -46,19 +46,11 @@
 
     <section class="controls">
       <button class="primary icon-button" id="startBtn" type="button" aria-label="Start training" title="Start training">▶</button>
-      <div class="mic" id="micStatus" role="status" aria-live="polite">🎙 Auto on Start</div>
-      <div class="manual">
-        <label for="answer">Or enter it</label>
-        <div class="answer-row">
-          <input id="answer" type="text" maxlength="2" placeholder="Square" autocapitalize="none" autocomplete="off" spellcheck="false">
-          <button class="icon-button" id="submitBtn" type="button" aria-label="Check answer" title="Check answer" disabled>✓</button>
-        </div>
-      </div>
       <button class="quiet icon-button" id="nextBtn" type="button" aria-label="Skip square" title="Skip square" disabled>⏭</button>
     </section>
 
     <footer>Voice recognition works in supported browsers (Chrome on Android recommended).</footer>
   </main>
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

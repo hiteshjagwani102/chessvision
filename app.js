@@ -10,7 +10,11 @@ const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null, roundTimer=null, audioContext=null;
+const MODEL_CACHE='chess-square-model-v1';
+const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
+const MODEL_DOWNLOAD_URL='https://cdn.jsdelivr.net/gh/ccoreilly/vosk-browser@a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/'+MODEL_FILE;
+const MODEL_LOCAL_URL=new URL('./models/'+MODEL_FILE,location.href);
+let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, muteNode=null, modelLoadPromise=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -64,7 +68,7 @@ function startRoundTimer(){
   if(roundTimer){clearInterval(roundTimer);roundTimer=null}
   const duration=Number(timerModeEl.value);
   renderTimer(duration);
-  if(!active||!duration)return;
+  if(!active||!listening||!duration)return;
   const deadline=Date.now()+duration*1000;
   roundTimer=setInterval(()=>{
     const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
@@ -112,49 +116,145 @@ function start(){
   enableMoveSound();
   active=true;score=0;attempts=0;streak=0;updateStats();chooseSquare();
   startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';nextBtn.disabled=false;
-  setStatus('Listening for your answer.');
-  startListening();
+ if(listening){setStatus('Listening. Say the highlighted square.');return}
+ setStatus('Starting on-device voice recognition.');
+ void startListening();
 }
-function startListening(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){voiceEnabled=false;setStatus('Voice recognition is not supported in this browser.','bad');return}
-  voiceEnabled=true;
-  if(restartTimer){clearTimeout(restartTimer);restartTimer=null}
-  if(!recognition){
-    recognition=new SR();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=3;
-    recognition.onstart=()=>{listening=true;recognitionStarting=false;setStatus('Listening. Say the highlighted square.')};
-    recognition.onresult=e=>{
-      let finalTranscript='';
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const result=e.results[i];
-        const transcripts=Array.from(result).map(r=>r.transcript);
-        const matchingTranscript=transcripts.find(transcript=>normalize(transcript)===target);
-        if(matchingTranscript){checkAnswer(matchingTranscript);return}
-        if(result.isFinal)finalTranscript=transcripts[0]||'';
-      }
-      if(finalTranscript)checkAnswer(finalTranscript);
-    };
-    recognition.onerror=e=>{
-      if(e.error==='no-speech')return;
-      voiceEnabled=false;
-      setStatus(e.error==='not-allowed'||e.error==='service-not-allowed'?'Allow microphone access in your browser settings.':'Voice recognition stopped. Restart training to try again.','bad');
-    };
-    recognition.onend=()=>{
-      listening=false;recognitionStarting=false;
-      if(voiceEnabled&&active){
-        setStatus('Reconnecting to microphone.');
-        restartTimer=window.setTimeout(()=>{
-          restartTimer=null;
-          if(!voiceEnabled||!active)return;
-          recognitionStarting=true;
-          try{recognition.start()}catch(e){recognitionStarting=false;voiceEnabled=false;setStatus('Could not restart voice recognition. Restart training to try again.','bad')}
-        },250);
-      }
-    };
-  }
-  if(listening||recognitionStarting)return;
-  recognitionStarting=true;
-  try{recognition.start()}catch(e){recognitionStarting=false;voiceEnabled=false;setStatus('Could not start the microphone. Allow access and restart training.','bad')}
+async function cacheModel(){
+ const cache=await caches.open(MODEL_CACHE);
+ if(await cache.match(MODEL_LOCAL_URL))return MODEL_LOCAL_URL.href;
+ setStatus('Downloading speech model (about 38 MB)...');
+ const response=await fetch(MODEL_DOWNLOAD_URL);
+ if(!response.ok)throw new Error('Model download failed: '+response.status);
+ const total=Number(response.headers.get('content-length'))||0;
+ if(!response.body)throw new Error('This browser cannot download the speech model.');
+ const [cacheBody,progressBody]=response.body.tee();
+ const cachePromise=cache.put(MODEL_LOCAL_URL,new Response(cacheBody,{headers:{'Content-Type':'application/gzip'}}));
+ const reader=progressBody.getReader();
+ let received=0,lastPercent=-1;
+ while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   received+=value.byteLength;
+   if(total){
+     const percent=Math.floor(received/total*100);
+     if(percent!==lastPercent){lastPercent=percent;setStatus(`Downloading speech model: ${percent}%`)}
+   }else if(Math.floor(received/1048576)>lastPercent){
+     lastPercent=Math.floor(received/1048576);
+     setStatus(`Downloading speech model: ${lastPercent} MB`);
+   }
+ }
+ await cachePromise;
+ if(navigator.storage?.persist){
+   try{await navigator.storage.persist()}catch(error){console.warn('Could not request persistent storage for the speech model.',error)}
+ }
+ return MODEL_LOCAL_URL.href;
+}
+async function ensureServiceWorkerControl(){
+ if(navigator.serviceWorker?.controller)return;
+ if(!navigator.serviceWorker)throw new Error('Offline model storage is not supported in this browser.');
+ let readyTimeout;
+ try{
+   await Promise.race([
+     navigator.serviceWorker.ready,
+     new Promise((resolve,reject)=>{readyTimeout=window.setTimeout(()=>reject(new Error('Offline model storage is not ready. Reload the page and try again.')),10000)})
+   ]);
+ }finally{window.clearTimeout(readyTimeout)}
+ if(navigator.serviceWorker.controller)return;
+ await new Promise((resolve,reject)=>{
+   const timeout=window.setTimeout(()=>reject(new Error('Offline model storage is not ready. Reload the page and try again.')),5000);
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+     window.clearTimeout(timeout);
+     resolve();
+   },{once:true});
+ });
+}
+async function loadRecognizer(){
+ if(recognizer)return;
+ if(modelLoadPromise)return modelLoadPromise;
+ modelLoadPromise=(async()=>{
+   const modelUrl=await cacheModel();
+   await ensureServiceWorkerControl();
+   setStatus('Preparing on-device speech recognition...');
+   model=await Vosk.createModel(modelUrl);
+   model.setLogLevel(-1);
+   recognizer=new model.KaldiRecognizer(audioContext.sampleRate);
+   recognizer.on('partialresult',message=>{
+     if(!finalizingAnswer&&normalize(message.result.partial)===target){
+       finalizingAnswer=true;
+       recognizer.retrieveFinalResult();
+     }
+   });
+   recognizer.on('result',message=>{
+     finalizingAnswer=false;
+     if(message.result.text)checkAnswer(message.result.text);
+   });
+   recognizer.on('error',message=>{
+     console.error('On-device speech recognition failed.',message.error);
+     listening=false;recognitionStarting=false;active=false;
+     if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+     disconnectMicrophone();
+     setStatus('On-device speech recognition failed. Press Start to try again.','bad');
+   });
+ })();
+ try{await modelLoadPromise}catch(error){modelLoadPromise=null;throw error}
+}
+function connectMicrophone(){
+ if(audioSource)return;
+ audioSource=audioContext.createMediaStreamSource(mediaStream);
+ recognizerNode=audioContext.createScriptProcessor(4096,1,1);
+ muteNode=audioContext.createGain();
+ muteNode.gain.value=0;
+ recognizerNode.onaudioprocess=event=>{
+   try{recognizer.acceptWaveform(event.inputBuffer)}catch(error){
+     console.error('On-device speech recognition failed.',error);
+     listening=false;recognitionStarting=false;active=false;
+     if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+     disconnectMicrophone();
+     setStatus('Speech recognition failed. Press Start to try again.','bad');
+   }
+ };
+ audioSource.connect(recognizerNode);
+ recognizerNode.connect(muteNode);
+ muteNode.connect(audioContext.destination);
+ mediaStream.getAudioTracks().forEach(track=>{
+   track.onended=()=>{
+     listening=false;recognitionStarting=false;active=false;
+     if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+     disconnectMicrophone();
+     setStatus('Microphone disconnected. Press Start to try again.','bad');
+   };
+ });
+}
+function disconnectMicrophone(){
+ if(recognizerNode){recognizerNode.onaudioprocess=null;recognizerNode.disconnect();recognizerNode=null}
+ if(audioSource){audioSource.disconnect();audioSource=null}
+ if(muteNode){muteNode.disconnect();muteNode=null}
+ if(mediaStream){
+   mediaStream.getTracks().forEach(track=>{track.onended=null;track.stop()});
+   mediaStream=null;
+ }
+}
+async function startListening(){
+ if(listening||recognitionStarting)return;
+ recognitionStarting=true;
+ try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone access requires a supported browser and HTTPS.');
+   if(!mediaStream)mediaStream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+   if(!audioContext)throw new Error('Audio processing is not supported in this browser.');
+   await audioContext.resume();
+   await loadRecognizer();
+   connectMicrophone();
+   listening=true;recognitionStarting=false;
+   if(active){startRoundTimer();setStatus('Listening on this device. Say the highlighted square.')}
+ }catch(error){
+   recognitionStarting=false;listening=false;
+   mediaStream?.getTracks().forEach(track=>track.stop());
+   mediaStream=null;
+   console.error('Could not start on-device voice recognition.',error);
+   const message=error.name==='NotAllowedError'?'Allow microphone access in your browser settings.':error.name==='QuotaExceededError'||String(error.message||'').toLowerCase().includes('quota')?'Free up browser storage and press Start to download the speech model again.':String(error.message||'').startsWith('Offline model storage')?error.message:'Could not start on-device voice recognition. Check your connection and press Start to retry.';
+   setStatus(message,'bad');
+ }
 }
 buildBoard();
 startBtn.addEventListener('click',start);
@@ -165,4 +265,7 @@ flipBtn.addEventListener('click',()=>{
   flipBtn.setAttribute('aria-label',inverted?'Flip board to white side':'Flip board to black side');
 });
 timerModeEl.addEventListener('change',startRoundTimer);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&active&&audioContext?.state==='suspended')audioContext.resume().catch(()=>setStatus('Audio processing paused. Tap Start to resume.','bad'));
+});
 if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}

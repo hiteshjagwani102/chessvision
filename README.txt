@@ -10,6 +10,7 @@ To use on an Android phone:
 5. Launch it from the home screen. The board and timer work offline after the first successful load.
 
 Voice recognition uses the browser's Web Speech API. Chrome on Android is recommended; voice recognition may need an internet connection and may not work offline.
+Square changes use a short generated move sound. The app keeps recognition continuous; any microphone reconnect cue is controlled by the browser.
 
 GitHub Pages deployment:
 - The workflow at .github/workflows/pages.yml deploys automatically when changes are pushed to main. It can also be run manually from the Actions tab.

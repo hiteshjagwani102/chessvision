@@ -10,7 +10,7 @@ const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null, roundTimer=null;
+let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null, roundTimer=null, audioContext=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -29,6 +29,33 @@ function buildBoard(){
   }
 }
 function setStatus(message,type=''){statusEl.textContent=message;statusEl.className='status '+type}
+function enableMoveSound(){
+  const AudioContext=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContext)return;
+  try{
+    if(!audioContext)audioContext=new AudioContext();
+    if(audioContext.state==='suspended')audioContext.resume().catch(()=>setStatus('Move sound is unavailable in this browser.','bad'));
+  }catch(error){
+    setStatus('Move sound is unavailable in this browser.','bad');
+  }
+}
+function playMoveSound(){
+  if(!audioContext||audioContext.state!=='running')return;
+  const time=audioContext.currentTime;
+  const sampleCount=Math.floor(audioContext.sampleRate*0.07);
+  const buffer=audioContext.createBuffer(1,sampleCount,audioContext.sampleRate);
+  const samples=buffer.getChannelData(0);
+  for(let i=0;i<sampleCount;i++)samples[i]=(Math.random()*2-1)*(1-i/sampleCount)**2;
+  const click=audioContext.createBufferSource();
+  const filter=audioContext.createBiquadFilter();
+  const volume=audioContext.createGain();
+  click.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(1800,time);
+  volume.gain.setValueAtTime(0.0001,time);
+  volume.gain.exponentialRampToValueAtTime(0.18,time+0.003);
+  volume.gain.exponentialRampToValueAtTime(0.0001,time+0.065);
+  click.connect(filter);filter.connect(volume);volume.connect(audioContext.destination);
+  click.start(time);
+}
 function renderTimer(seconds){
   timerValueEl.textContent=seconds?seconds:'∞';
   timerUnitEl.textContent=seconds?'s':'';
@@ -44,17 +71,18 @@ function startRoundTimer(){
     renderTimer(remaining);
     if(remaining===0){
       clearInterval(roundTimer);roundTimer=null;
-      attempts++;streak=0;updateStats();setStatus("Time's up. Next square.",'bad');chooseSquare();
+      attempts++;streak=0;updateStats();setStatus("Time's up. Next square.",'bad');chooseSquare(true);
     }
   },100);
 }
-function chooseSquare(){
+function chooseSquare(withMoveSound=false){
   let next;
   do{next=files[Math.floor(Math.random()*8)]+(Math.floor(Math.random()*8)+1)}while(next===target);
   target=next;
   document.querySelectorAll('.target-square').forEach(el=>el.classList.remove('target-square'));
   const cell=boardEl.querySelector(`[data-square="${target}"]`);
   if(cell)cell.classList.add('target-square');
+  if(withMoveSound)playMoveSound();
   startRoundTimer();
 }
 function updateStats(){
@@ -67,7 +95,7 @@ function checkAnswer(raw){
   if(!value){setStatus('Say the square name.','bad');return}
   attempts++;
   if(value===target){
-    score++;streak++;updateStats();setStatus('Correct. Next square.','good');chooseSquare();
+    score++;streak++;updateStats();setStatus('Correct. Next square.','good');chooseSquare(true);
   }else{
     streak=0;updateStats();setStatus('Not quite. Try again.','bad');
   }
@@ -81,6 +109,7 @@ function normalize(raw){
   return match?match[0]:'';
 }
 function start(){
+  enableMoveSound();
   active=true;score=0;attempts=0;streak=0;updateStats();chooseSquare();
   startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';nextBtn.disabled=false;
   setStatus('Listening for your answer.');
@@ -129,7 +158,7 @@ function startListening(){
 }
 buildBoard();
 startBtn.addEventListener('click',start);
-nextBtn.addEventListener('click',()=>{if(active){chooseSquare();setStatus('Skipped. Find the new highlighted square.')}});
+nextBtn.addEventListener('click',()=>{if(active){chooseSquare(true);setStatus('Skipped. Find the new highlighted square.')}});
 flipBtn.addEventListener('click',()=>{
   inverted=!inverted;buildBoard();
   if(target)boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');

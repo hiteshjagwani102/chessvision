@@ -1,39 +1,89 @@
 const boardEl=document.getElementById('board');
-const targetEl=document.getElementById('target');
 const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');
 const micStatusEl=document.getElementById('micStatus');
 const submitBtn=document.getElementById('submitBtn');
 const nextBtn=document.getElementById('nextBtn');
+const flipBtn=document.getElementById('flipBtn');
+const timerModeEl=document.getElementById('timerMode');
+const timerValueEl=document.getElementById('timerValue');
+const timerUnitEl=document.getElementById('timerUnit');
 const answerEl=document.getElementById('answer');
 const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-let target=null, active=false, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null;
+let target=null, active=false, inverted=false, announcing=false, announcementId=0, score=0, attempts=0, streak=0, recognition=null, listening=false, recognitionStarting=false, voiceEnabled=false, restartTimer=null, roundTimer=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
-  for(let rank=8;rank>=1;rank--){
+  const ranks=inverted?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+  const boardFiles=inverted?[...files].reverse():[...files];
+  for(const rank of ranks){
     for(let f=0;f<8;f++){
+      const file=boardFiles[f];
       const sq=document.createElement('div');
-      sq.className='square '+(((rank+f)%2===0)?'light':'dark');
-      sq.dataset.square=files[f]+rank;
-      if(rank===1){const l=document.createElement('span');l.className='file-label';l.textContent=files[f];sq.appendChild(l)}
-      if(f===0){const l=document.createElement('span');l.className='rank-label';l.textContent=rank;sq.appendChild(l)}
+      sq.className='square '+(((rank+files.indexOf(file))%2===0)?'light':'dark');
+      sq.dataset.square=file+rank;
+      if(rank===(inverted?8:1)){const l=document.createElement('span');l.className='file-label';l.textContent=file;sq.appendChild(l)}
+      if(file===(inverted?'h':'a')){const l=document.createElement('span');l.className='rank-label';l.textContent=rank;sq.appendChild(l)}
       boardEl.appendChild(sq);
     }
   }
 }
 function setStatus(message,type=''){statusEl.textContent=message;statusEl.className='status '+type}
+function announceTarget(){
+  const speaker=window.speechSynthesis;
+  const Utterance=window.SpeechSynthesisUtterance;
+  if(!speaker||!Utterance){micStatusEl.textContent='🔇 No audio';return}
+  announcing=true;
+  const currentAnnouncement=++announcementId;
+  speaker.cancel();
+  if(listening&&recognition){try{recognition.stop()}catch(e){}}
+  const utterance=new Utterance(`${target[0].toUpperCase()} ${target[1]}`);
+  utterance.lang='en-US';utterance.rate=0.9;utterance.pitch=1;
+  const voices=typeof speaker.getVoices==='function'?speaker.getVoices():[];
+  utterance.voice=voices.find(voice=>voice.lang.toLowerCase()==='en-us')||voices.find(voice=>voice.lang.toLowerCase().startsWith('en'))||null;
+  micStatusEl.textContent='🔊 Speaking';
+  micStatusEl.classList.remove('listening');
+  const resumeListening=()=>{
+    if(currentAnnouncement!==announcementId)return;
+    announcing=false;
+    startRoundTimer();
+    if(active&&voiceEnabled)startListening();
+  };
+  utterance.onend=resumeListening;
+  utterance.onerror=resumeListening;
+  speaker.speak(utterance);
+}
+function renderTimer(seconds){
+  timerValueEl.textContent=seconds?seconds:'∞';
+  timerUnitEl.textContent=seconds?'s':'';
+}
+function startRoundTimer(){
+  if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+  const duration=Number(timerModeEl.value);
+  renderTimer(duration);
+  if(!active||!duration||announcing)return;
+  const deadline=Date.now()+duration*1000;
+  roundTimer=setInterval(()=>{
+    const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    renderTimer(remaining);
+    if(remaining===0){
+      clearInterval(roundTimer);roundTimer=null;
+      attempts++;streak=0;updateStats();setStatus("Time's up. Next square.",'bad');chooseSquare();
+    }
+  },100);
+}
 function chooseSquare(){
   let next;
   do{next=files[Math.floor(Math.random()*8)]+(Math.floor(Math.random()*8)+1)}while(next===target);
-  target=next;targetEl.textContent=target.toUpperCase();
+  target=next;
   document.querySelectorAll('.target-square').forEach(el=>el.classList.remove('target-square'));
   const cell=boardEl.querySelector(`[data-square="${target}"]`);
   if(cell)cell.classList.add('target-square');
   answerEl.value='';
+  announceTarget();startRoundTimer();
 }
 function updateStats(){
   scoreEl.textContent=score;streakEl.textContent=streak;
@@ -42,12 +92,12 @@ function updateStats(){
 function checkAnswer(raw){
   if(!active||!target)return;
   const value=normalize(raw);
-  if(!value){setStatus('Say or enter a square, such as “e four”.','bad');return}
+  if(!value){setStatus('Say or enter a square.','bad');return}
   attempts++;
   if(value===target){
-    score++;streak++;updateStats();setStatus('Correct! '+target.toUpperCase()+' — next square.','good');chooseSquare();
+    score++;streak++;updateStats();setStatus('Correct. Next square.','good');chooseSquare();
   }else{
-    streak=0;updateStats();setStatus('Not quite. Try the highlighted square again.','bad');
+    streak=0;updateStats();setStatus('Not quite. Try again.','bad');
   }
 }
 function normalize(raw){
@@ -60,8 +110,8 @@ function normalize(raw){
 }
 function start(){
   active=true;score=0;attempts=0;streak=0;updateStats();chooseSquare();
-  startBtn.textContent='Restart session';submitBtn.disabled=false;nextBtn.disabled=false;
-  setStatus('Training started. Say the highlighted square.');
+  startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';submitBtn.disabled=false;nextBtn.disabled=false;
+  setStatus('Listen, then name the highlighted square.');
   startListening();
 }
 function startListening(){
@@ -85,6 +135,7 @@ function startListening(){
     };
     recognition.onend=()=>{
       listening=false;recognitionStarting=false;micStatusEl.classList.remove('listening');
+      if(announcing){micStatusEl.textContent='🔊 Speaking';return}
       if(voiceEnabled&&active){
         micStatusEl.textContent='🎙 Reconnecting';
         restartTimer=window.setTimeout(()=>{
@@ -98,7 +149,7 @@ function startListening(){
       }
     };
   }
-  if(listening||recognitionStarting)return;
+  if(announcing||listening||recognitionStarting)return;
   recognitionStarting=true;
   try{recognition.start()}catch(e){recognitionStarting=false;voiceEnabled=false;micStatusEl.textContent='🎙 Voice off';setStatus('Could not start the microphone. Allow access and restart training.','bad')}
 }
@@ -107,4 +158,10 @@ startBtn.addEventListener('click',start);
 submitBtn.addEventListener('click',()=>checkAnswer(answerEl.value));
 answerEl.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer(answerEl.value)});
 nextBtn.addEventListener('click',()=>{if(active){chooseSquare();setStatus('Skipped. Find the new highlighted square.')}});
+flipBtn.addEventListener('click',()=>{
+  inverted=!inverted;buildBoard();
+  if(target)boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');
+  flipBtn.setAttribute('aria-label',inverted?'Flip board to white side':'Flip board to black side');
+});
+timerModeEl.addEventListener('change',startRoundTimer);
 if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}

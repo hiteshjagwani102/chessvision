@@ -16,7 +16,7 @@
     <header>
       <div class="eyebrow">CHESS TRAINING</div>
       <h1>Square Trainer</h1>
-      <p class="sub">Say the highlighted square.</p>
+      <p class="sub">Listen, then say the highlighted square.</p>
     </header>
 
     <section class="stats" aria-label="Session statistics">
@@ -26,24 +26,35 @@
     </section>
 
     <section class="board-wrap">
+      <div class="board-tools">
+        <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↻</button>
+        <label class="sr-only" for="timerMode">Time limit per square</label>
+        <select id="timerMode">
+          <option value="10">10 sec</option>
+          <option value="5">5 sec</option>
+          <option value="3">3 sec</option>
+          <option value="0">No timer</option>
+        </select>
+        <div class="timer" role="timer" aria-label="Time remaining">
+          <span id="timerValue">10</span><small id="timerUnit">s</small>
+        </div>
+      </div>
       <div class="board" id="board" role="img" aria-label="Chessboard with one highlighted square"></div>
-      <div class="target-line">Find this square</div>
-      <div class="target" id="target">—</div>
     </section>
 
     <div class="status" id="status" role="status" aria-live="polite">Tap Start to begin.</div>
 
     <section class="controls">
-      <button class="primary" id="startBtn">Start training</button>
+      <button class="primary icon-button" id="startBtn" type="button" aria-label="Start training" title="Start training">▶</button>
       <div class="mic" id="micStatus" role="status" aria-live="polite">🎙 Auto on Start</div>
       <div class="manual">
         <label for="answer">Or enter it</label>
         <div class="answer-row">
-          <input id="answer" type="text" maxlength="2" placeholder="e.g. e4" autocapitalize="none" autocomplete="off" spellcheck="false">
-          <button id="submitBtn" disabled>Check</button>
+          <input id="answer" type="text" maxlength="2" placeholder="Square" autocapitalize="none" autocomplete="off" spellcheck="false">
+          <button class="icon-button" id="submitBtn" type="button" aria-label="Check answer" title="Check answer" disabled>✓</button>
         </div>
       </div>
-      <button class="quiet" id="nextBtn" disabled>Skip square</button>
+      <button class="quiet icon-button" id="nextBtn" type="button" aria-label="Skip square" title="Skip square" disabled>⏭</button>
     </section>
 
     <footer>Voice recognition works in supported browsers (Chrome on Android recommended).</footer>

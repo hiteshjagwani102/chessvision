@@ -92,12 +92,18 @@ function startListening(){
   voiceEnabled=true;
   if(restartTimer){clearTimeout(restartTimer);restartTimer=null}
   if(!recognition){
-    recognition=new SR();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=3;
+    recognition=new SR();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=3;
     recognition.onstart=()=>{listening=true;recognitionStarting=false;setStatus('Listening. Say the highlighted square.')};
     recognition.onresult=e=>{
+      let finalTranscript='';
       for(let i=e.resultIndex;i<e.results.length;i++){
-        if(e.results[i].isFinal){checkAnswer(Array.from(e.results[i]).map(r=>r.transcript).join(' '));break}
+        const result=e.results[i];
+        const transcripts=Array.from(result).map(r=>r.transcript);
+        const matchingTranscript=transcripts.find(transcript=>normalize(transcript)===target);
+        if(matchingTranscript){checkAnswer(matchingTranscript);return}
+        if(result.isFinal)finalTranscript=transcripts[0]||'';
       }
+      if(finalTranscript)checkAnswer(finalTranscript);
     };
     recognition.onerror=e=>{
       if(e.error==='no-speech')return;

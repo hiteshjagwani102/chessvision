@@ -19,10 +19,8 @@ h1{font-size:clamp(28px,8vw,38px);margin:7px 0 5px;letter-spacing:-.04em}
 .board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #d5dbe5;border-radius:12px;overflow:hidden;box-shadow:0 18px 45px #0008}
 .square{position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
 .light{background:#e8e1d2}.dark{background:#79916f}
-.square.target-square{z-index:1;outline:0;background:#e9c84d!important;box-shadow:inset 0 0 0 3px #fff8;animation:square-reveal .3s cubic-bezier(.2,.8,.2,1) both}
-.square.target-square:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff7 0,transparent 72%);animation:square-glow .65s ease-out both}
-@keyframes square-reveal{from{transform:scale(.82);filter:brightness(1.35)}to{transform:scale(1);filter:brightness(1)}}
-@keyframes square-glow{from{opacity:1}to{opacity:0}}
+.square.target-square{z-index:1;outline:0;background:#e9c84d!important;box-shadow:inset 0 0 0 3px #fff8;animation:square-reveal .14s cubic-bezier(.2,.8,.2,1) both}
+.square.target-square:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff7 0,transparent 72%);animation:square-glow .28s ease-out both}
 .file-label,.rank-label{position:absolute;font-size:clamp(8px,2.2vw,11px);font-weight:800;opacity:.8;z-index:1}
 .file-label{right:3px;bottom:1px}.rank-label{left:3px;top:1px}
 .light .file-label,.light .rank-label{color:#56634f}.dark .file-label,.dark .rank-label{color:#f5f2e9}

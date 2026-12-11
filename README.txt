@@ -9,7 +9,7 @@ To use on an Android phone:
 4. In Chrome's menu, choose "Add to Home screen" or "Install app".
 5. Launch it from the home screen. The board and timer work offline after the first successful load.
 
-Voice recognition uses Vosk running on-device in the browser, so it does not use a remote speech-recognition service or repeatedly reconnect. The first use downloads an Indian English model of about 38 MB; the app saves it for offline use. Allow microphone access and keep the page open while training.
+Voice recognition uses Vosk running on-device in the browser, so it does not use a remote speech-recognition service or repeatedly reconnect. The first use downloads an Indian English model of about 38 MB; Vosk saves it locally for offline use. Allow microphone access and keep the page open while training.
 Square changes use a short generated move sound. On-device recognition is designed for current mobile browsers; performance depends on the device.
 
 The bundled Vosk Browser runtime is version 0.0.8 and is licensed under Apache 2.0. Its notices and license are in vendor/NOTICE and vendor/COPYING. The Indian English model is the Vosk small English model, distributed under Apache 2.0 by Alpha Cephei; it is downloaded from the Vosk Browser project's GitHub Pages files and cached locally by the app.

@@ -1,10 +1,9 @@
-const CACHE='chess-square-trainer-v12';
-const MODEL_CACHE='chess-square-model-v1';
-const FILES=['./','./index.html','./style.css?v=12','./vendor/vosk.js?v=12','./app.js?v=12','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='chess-square-trainer-v13';
+const FILES=['./','./index.html','./style.css?v=13','./vendor/vosk.js?v=13','./app.js?v=13','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const keys=await caches.keys();
-  await Promise.all(keys.filter(k=>k!==CACHE&&k!==MODEL_CACHE).map(k=>caches.delete(k)));
+  await Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)));
   await self.clients.claim();
   const clients=await self.clients.matchAll({type:'window'});
   // Do not await page navigations here; they may need this worker to finish activating.

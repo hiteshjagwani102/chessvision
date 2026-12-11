@@ -10,10 +10,8 @@ const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-const MODEL_CACHE='chess-square-model-v1';
 const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
 const MODEL_DOWNLOAD_URL='https://cdn.jsdelivr.net/gh/ccoreilly/vosk-browser@a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/'+MODEL_FILE;
-const MODEL_LOCAL_URL=new URL('./models/'+MODEL_FILE,location.href);
 let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, muteNode=null, modelLoadPromise=null;
 
 function buildBoard(){
@@ -120,64 +118,16 @@ function start(){
  setStatus('Starting on-device voice recognition.');
  void startListening();
 }
-async function cacheModel(){
- const cache=await caches.open(MODEL_CACHE);
- if(await cache.match(MODEL_LOCAL_URL))return MODEL_LOCAL_URL.href;
- setStatus('Downloading speech model (about 38 MB)...');
- const response=await fetch(MODEL_DOWNLOAD_URL);
- if(!response.ok)throw new Error('Model download failed: '+response.status);
- const total=Number(response.headers.get('content-length'))||0;
- if(!response.body)throw new Error('This browser cannot download the speech model.');
- const [cacheBody,progressBody]=response.body.tee();
- const cachePromise=cache.put(MODEL_LOCAL_URL,new Response(cacheBody,{headers:{'Content-Type':'application/gzip'}}));
- const reader=progressBody.getReader();
- let received=0,lastPercent=-1;
- while(true){
-   const {done,value}=await reader.read();
-   if(done)break;
-   received+=value.byteLength;
-   if(total){
-     const percent=Math.floor(received/total*100);
-     if(percent!==lastPercent){lastPercent=percent;setStatus(`Downloading speech model: ${percent}%`)}
-   }else if(Math.floor(received/1048576)>lastPercent){
-     lastPercent=Math.floor(received/1048576);
-     setStatus(`Downloading speech model: ${lastPercent} MB`);
-   }
- }
- await cachePromise;
- if(navigator.storage?.persist){
-   try{await navigator.storage.persist()}catch(error){console.warn('Could not request persistent storage for the speech model.',error)}
- }
- return MODEL_LOCAL_URL.href;
-}
-async function ensureServiceWorkerControl(){
- if(navigator.serviceWorker?.controller)return;
- if(!navigator.serviceWorker)throw new Error('Offline model storage is not supported in this browser.');
- let readyTimeout;
- try{
-   await Promise.race([
-     navigator.serviceWorker.ready,
-     new Promise((resolve,reject)=>{readyTimeout=window.setTimeout(()=>reject(new Error('Offline model storage is not ready. Reload the page and try again.')),10000)})
-   ]);
- }finally{window.clearTimeout(readyTimeout)}
- if(navigator.serviceWorker.controller)return;
- await new Promise((resolve,reject)=>{
-   const timeout=window.setTimeout(()=>reject(new Error('Offline model storage is not ready. Reload the page and try again.')),5000);
-   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-     window.clearTimeout(timeout);
-     resolve();
-   },{once:true});
- });
-}
 async function loadRecognizer(){
  if(recognizer)return;
  if(modelLoadPromise)return modelLoadPromise;
  modelLoadPromise=(async()=>{
-   const modelUrl=await cacheModel();
-   await ensureServiceWorkerControl();
-   setStatus('Preparing on-device speech recognition...');
-   model=await Vosk.createModel(modelUrl);
-   model.setLogLevel(-1);
+   setStatus('Loading speech model. First use downloads about 38 MB...');
+   model=new Vosk.Model(MODEL_DOWNLOAD_URL,-1);
+   await new Promise((resolve,reject)=>{
+     model.on('load',message=>message.result?resolve():reject(new Error('The speech model could not be loaded.')));
+     model.on('error',message=>reject(new Error(message.error||'The speech model could not be loaded.')));
+   });
    recognizer=new model.KaldiRecognizer(audioContext.sampleRate);
    recognizer.on('partialresult',message=>{
      if(!finalizingAnswer&&normalize(message.result.partial)===target){
@@ -197,7 +147,10 @@ async function loadRecognizer(){
      setStatus('On-device speech recognition failed. Press Start to try again.','bad');
    });
  })();
- try{await modelLoadPromise}catch(error){modelLoadPromise=null;throw error}
+ try{await modelLoadPromise}catch(error){
+   model?.terminate();model=null;recognizer=null;modelLoadPromise=null;
+   throw error;
+ }
 }
 function connectMicrophone(){
  if(audioSource)return;
@@ -238,12 +191,15 @@ function disconnectMicrophone(){
 async function startListening(){
  if(listening||recognitionStarting)return;
  recognitionStarting=true;
+ let startupStep='microphone';
  try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone access requires a supported browser and HTTPS.');
    if(!mediaStream)mediaStream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
    if(!audioContext)throw new Error('Audio processing is not supported in this browser.');
    await audioContext.resume();
+   startupStep='on-device speech model';
    await loadRecognizer();
+   startupStep='microphone audio processing';
    connectMicrophone();
    listening=true;recognitionStarting=false;
    if(active){startRoundTimer();setStatus('Listening on this device. Say the highlighted square.')}
@@ -252,7 +208,9 @@ async function startListening(){
    mediaStream?.getTracks().forEach(track=>track.stop());
    mediaStream=null;
    console.error('Could not start on-device voice recognition.',error);
-   const message=error.name==='NotAllowedError'?'Allow microphone access in your browser settings.':error.name==='QuotaExceededError'||String(error.message||'').toLowerCase().includes('quota')?'Free up browser storage and press Start to download the speech model again.':String(error.message||'').startsWith('Offline model storage')?error.message:'Could not start on-device voice recognition. Check your connection and press Start to retry.';
+   const errorName=error?.name||'';
+   const errorDetails=error instanceof Error?error.message:'';
+   const message=errorName==='NotAllowedError'?'Allow microphone access in your browser settings.':errorName==='QuotaExceededError'||errorDetails.toLowerCase().includes('quota')?'Free up browser storage and press Start to retry.':`Could not start ${startupStep}${errorDetails?`: ${errorDetails}`:'. Check your connection and press Start to retry.'}`;
    setStatus(message,'bad');
  }
 }

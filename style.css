@@ -33,3 +33,29 @@ footer{text-align:center;color:#64758c;font-size:11px;line-height:1.4;margin:0 8
 @media(max-height:560px){.app{gap:6px;padding-top:6px}.sub,footer{display:none}.board-wrap{width:min(100%,calc(100dvh - 215px))}.board-tools{margin-bottom:5px}.stats div{padding:4px 8px}.stats small{font-size:10px}.status{font-size:11px}.controls .icon-button{height:42px;width:42px;min-width:42px}}
 @media(prefers-reduced-motion:reduce){.square.target-square,.square.target-square:after,.square.answer-correct,.square.answer-wrong{animation:none}button{transition:none}}
 @keyframes answer-flash{0%{filter:brightness(1.35)}100%{filter:brightness(1)}}
+
+/* Keep the existing visual style, but make the action buttons feel like one control group. */
+.controls{
+  width:max-content;
+  max-width:100%;
+  margin:0 auto;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:5px;
+  border:1px solid #26364d;
+  border-radius:18px;
+  background:#101a2a;
+}
+.controls .icon-button{
+  width:50px;
+  height:50px;
+  min-width:50px;
+  border-radius:13px;
+}
+.controls .primary{box-shadow:0 4px 14px #d9f36a20,inset 0 1px #fff9}
+.controls .quiet{border-color:transparent;box-shadow:none}
+@media(max-height:760px){
+  .controls{gap:6px;padding:4px}
+  .controls .icon-button{width:46px;height:46px;min-width:46px}
+}

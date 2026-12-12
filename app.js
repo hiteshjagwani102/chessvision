@@ -372,6 +372,7 @@ function resumeTraining(){
  });updateRunControls();
 }
 function stopTraining(){
+ boardEl.querySelectorAll('.piece-token').forEach(el=>el.remove());
  active=false;paused=false;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
  countdownOverlay.hidden=true;stopChallenge();clearModeTimers();clearAnswerFeedback();
  if(roundTimer){clearInterval(roundTimer);roundTimer=null}

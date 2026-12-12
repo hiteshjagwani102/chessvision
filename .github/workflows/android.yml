@@ -136,7 +136,8 @@ jobs:
                           item.put("locale", voice.getLocale().toLanguageTag());
                           item.put("quality", voice.getQuality());
                           Set<String> features = voice.getFeatures();
-                          item.put("male", features != null && features.contains("gender=male"));
+                          String voiceName = voice.getName().toLowerCase();
+                          item.put("male", (features != null && features.contains("gender=male")) || voiceName.contains("male"));
                           item.put("networkRequired", voice.isNetworkConnectionRequired());
                           voices.put(item);
                       }
@@ -428,6 +429,7 @@ jobs:
           permissions = [
               '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '<uses-permission android:name="android.permission.VIBRATE" />',
           ]
           for permission in permissions:
               if permission not in manifest:

@@ -601,3 +601,44 @@ button:focus-visible,select:focus-visible,.training-options select:focus-visible
 .piece-token.selected{filter:drop-shadow(0 0 4px #6e48d9);transform:scale(1.12)}
 .square.piece-destination{z-index:2;box-shadow:inset 0 0 0 4px #7956d8;background:#d9ccff!important}
 .square.piece-drop-hover{z-index:3;box-shadow:inset 0 0 0 5px #6942ca;background:#c9b7ff!important}
+
+
+/* SquareMind: dark violet theme (cool purple, deliberately not pink). */
+:root{
+ color-scheme:dark;
+ background:#090817;
+ color:#f3f0ff;
+ --surface:#151329;
+ --surface-2:#201b3b;
+ --line:#39315e;
+ --muted:#aaa2c8;
+ --accent:#a78bfa;
+ --accent-ink:#100b22;
+}
+body{
+ background:radial-gradient(ellipse at 50% -18%,#30245d 0,transparent 48%),linear-gradient(160deg,#100d24,#090817 72%);
+ color:#f3f0ff;
+}
+.stats div{background:linear-gradient(145deg,#211b40,#151329);border-color:#39315e}
+.board-tools .icon-button,.board-tools select,.menu-button{background:#211b40;color:#f3f0ff;border-color:#39315e}
+.board-tools{background:#151329;border-color:#39315e}
+.board-tools .timer{background:#211b40;color:#f3f0ff}
+.board{box-shadow:0 24px 60px #0009,0 0 0 1px #a78bfa30}
+.light{background:#c9c0e8}
+.dark{background:#514477}
+.square.target-square{background:#9b83e6!important;box-shadow:inset 0 0 0 3px #eee8ff}
+.square.answer-correct{background:#238b68!important}
+.square.answer-wrong{background:#b94b68!important}
+.light .file-label,.light .rank-label{color:#292044}
+.dark .file-label,.dark .rank-label{color:#f0eaff}
+.primary{background:#9878ed;color:#100b22;box-shadow:0 8px 24px #9878ed30,inset 0 1px #fff9}
+.controls{border-color:#39315e;background:#151329}
+.controls .quiet{background:#211b40;border-color:#39315e;color:#f3f0ff}
+button:focus-visible,select:focus-visible{outline-color:#b9a5ff}
+.settings-sidebar{background:#120f27;border-left-color:#39315e}
+.sidebar-heading h2{color:#f3f0ff}
+.sidebar-close,.settings-sidebar .board-tools button,.settings-sidebar .board-tools select,#voiceSelect,.training-options select{background:#211b40;color:#f3f0ff;border-color:#494071}
+.sidebar-section-title,.eyebrow{color:#b9a5ff}
+.mode-hint{color:#c7bfdf}
+.challenge-clock{color:#b9a5ff}
+footer{color:#82799f}

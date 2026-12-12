@@ -226,7 +226,9 @@ function updateRunControls(){
  stopBtn.disabled=!active;nextBtn.disabled=!active||paused;
 }
 function playCountdownTick(final=false){
- if(!audioContext||audioContext.state!=='running')return;
+ if(!audioContext)return;
+ if(audioContext.state==='suspended'){audioContext.resume().then(()=>playCountdownTick(final)).catch(()=>{});return;}
+ if(audioContext.state!=='running')return;
  const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
  oscillator.type='sine';oscillator.frequency.value=final?880:620;
  gain.gain.setValueAtTime(.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.11,audioContext.currentTime+.012);

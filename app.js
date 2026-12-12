@@ -111,22 +111,20 @@ function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDesc
 function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
 function announceMove(){
  const overlay=document.getElementById('moveAnnouncement');
- const notation=pieceNotation();
- if(overlay){
-  overlay.textContent=notation;
+ if(!overlay)return;
+ overlay.textContent=pieceNotation();
+ overlay.classList.remove('is-leaving','is-visible');
+ void overlay.offsetWidth;
+ overlay.classList.add('is-visible');
+ if(moveAnnouncementTimer)clearTimeout(moveAnnouncementTimer);
+ moveAnnouncementTimer=window.setTimeout(()=>{
+  overlay.classList.add('is-leaving');
   overlay.classList.remove('is-visible');
-  void overlay.offsetWidth;
-  overlay.classList.add('is-visible');
-  if(moveAnnouncementTimer)clearTimeout(moveAnnouncementTimer);
-  const spokenText=pieceType==='Pawn'?'Pawn to '+target:pieceType+' to '+target;
-  const estimatedSpeechMs=Math.max(1100,Math.min(2600,650+spokenText.length*82));
   moveAnnouncementTimer=window.setTimeout(()=>{
-   overlay.classList.remove('is-visible');
+   overlay.classList.remove('is-leaving');
    moveAnnouncementTimer=null;
-  },estimatedSpeechMs);
- }
- const spokenText=pieceType==='Pawn'?'Pawn to '+target:pieceType+' to '+target;
- say(spokenText);
+  },420);
+ },850);
 }
 function pieceStatus(){setStatus('')}
 function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
@@ -151,7 +149,7 @@ function buildBoard(){
   }
 }
 function setStatus(message,type=''){statusEl.textContent=message;statusEl.className='status '+type}
-const PIECES=[{name:'Queen',glyph:'♛'},{name:'Rook',glyph:'♜'},{name:'Bishop',glyph:'♝'},{name:'Knight',glyph:'♞'},{name:'King',glyph:'♚'},{name:'Pawn',glyph:'♟'}];
+const PIECES=[{name:'Queen',glyph:'♛'},{name:'Rook',glyph:'♜'},{name:'Bishop',glyph:'♝'},{name:'Knight',glyph:'♞'},{name:'King',glyph:'♚'}];
 function pieceMoves(type,from){
  const f=files.indexOf(from[0]),r=Number(from[1]),out=[];
  const add=(x,y)=>{if(x>=0&&x<8&&y>=1&&y<=8)out.push(files[x]+y)};

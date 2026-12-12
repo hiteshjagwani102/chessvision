@@ -367,7 +367,7 @@ function resumeTraining(){
  paused=false;enableMoveSound();setStatus('Get ready…');
  runCountdown(()=>{
   if(currentMode()==='challenge')startChallenge(challengePausedSeconds);
-  if(currentDirection()==='visual'&&!['pair','memory'].includes(currentMode()))void startListening();
+  if(currentDirection()==='visual'&&!['pair','memory','piece'].includes(currentMode()))void startListening();
   else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else promptTarget();updateRunControls()}
  });updateRunControls();
 }
@@ -480,7 +480,7 @@ startBtn.addEventListener('click',start);
 stopBtn.addEventListener('click',stopTraining);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare()}});
 modeEl?.addEventListener('change',()=>{saveSettings();updateModeUI();if(active&&!paused){clearModeTimers();if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare();if(['pair','memory','piece'].includes(currentMode())&&listening){disconnectMicrophone();listening=false}else if(!['pair','memory','piece'].includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening()}});
-directionEl?.addEventListener('change',()=>{saveSettings();renderTargetHighlight();if(active&&!paused){promptTarget();if(currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
+directionEl?.addEventListener('change',()=>{saveSettings();renderTargetHighlight();if(active&&!paused){promptTarget();if(currentMode()!=='piece'&&currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
 voiceSelectEl?.addEventListener('change',()=>{saveSettings();window.Capacitor?.Plugins?.NativeTTS?.setVoice?.({name:voiceSelectEl.value}).catch?.(error=>console.warn('Could not change TTS voice',error));if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{
   if(!active||paused||answerFeedbackActive)return;

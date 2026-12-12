@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Chess Square Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=19">
+  <link rel="stylesheet" href="./style.css?v=20">
 </head>
 <body>
   <main class="app">
@@ -28,6 +28,7 @@
     <section class="board-wrap">
       <div class="board-tools">
         <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↕</button>
+        <button class="icon-button" id="coordinatesBtn" type="button" aria-label="Hide board coordinates" title="Hide coordinates" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <label class="sr-only" for="timerMode">Time limit per square</label>
         <select id="timerMode">
           <option value="10">10 sec</option>
@@ -52,6 +53,6 @@
     <footer>Voice recognition runs on this device. The first download is about 38 MB.</footer>
   </main>
   <script src="./vendor/vosk.js?v=14"></script>
-  <script src="./app.js?v=20"></script>
+  <script src="./app.js?v=21"></script>
 </body>
 </html>

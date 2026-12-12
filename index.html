@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#080d17">
   <meta name="description" content="Improve chessboard visualization, chess square recognition, chess coordinates and piece movement with interactive voice-based chess training.">
   <link rel="manifest" href="./manifest.webmanifest?v=2">
-  <link rel="icon" href="./icons/icon.svg?v=10" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/icon.svg?v=10">
+  <link rel="icon" href="./icons/icon.svg?v=11" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon.svg?v=11">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
   <link rel="stylesheet" href="./style.css?v=57">
 </head>
@@ -15,17 +15,28 @@
   <div class="intro-splash" aria-label="SquareMind Chess" role="status">
     <div class="intro-mark" aria-hidden="true">
       <svg viewBox="0 0 512 512" role="presentation">
-        <rect width="512" height="512" rx="112" fill="#fff"/>
-        <g fill="#111">
-          <rect x="116" y="116" width="112" height="112" rx="5"/>
-          <rect x="284" y="116" width="112" height="112" rx="5"/>
-          <rect x="116" y="284" width="112" height="112" rx="5"/>
-          <rect x="284" y="284" width="112" height="112" rx="5"/>
-        </g>
-        <circle cx="256" cy="256" r="91" fill="#fff" stroke="#111" stroke-width="24"/>
-        <path d="M256 201v57l38 24" fill="none" stroke="#111" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M224 112h64M256 112V91" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
-      </svg>    </div>
+
+<defs>
+  <clipPath id="board"><rect x="72" y="72" width="368" height="368" rx="38"/></clipPath>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#243d32" flood-opacity=".22"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="#f7f8f4"/>
+<g clip-path="url(#board)">
+  <rect x="72" y="72" width="184" height="184" fill="#77917b"/>
+  <rect x="256" y="72" width="184" height="184" fill="#e8e5dc"/>
+  <rect x="72" y="256" width="184" height="184" fill="#e8e5dc"/>
+  <rect x="256" y="256" width="184" height="184" fill="#77917b"/>
+</g>
+<rect x="72" y="72" width="368" height="368" rx="38" fill="none" stroke="#536f5c" stroke-opacity=".16" stroke-width="4"/>
+<g filter="url(#shadow)">
+  <circle cx="256" cy="256" r="67" fill="#ffffff" stroke="#536f5c" stroke-width="10"/>
+  <circle cx="256" cy="256" r="53" fill="none" stroke="#dce5dc" stroke-width="3"/>
+  <path d="M256 216v42l27 17" fill="none" stroke="#536f5c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="5.5" fill="#536f5c"/>
+  <path d="M239 181h34M256 181v8" fill="none" stroke="#536f5c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M294 208l8-8" fill="none" stroke="#d9f36a" stroke-width="6" stroke-linecap="round"/>
+</g>
+</svg>    </div>
     <div class="intro-name">SquareMind <strong>Chess</strong></div>
     <div class="intro-tagline">SEE THE BOARD. THINK AHEAD.</div>
   </div>

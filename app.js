@@ -235,11 +235,11 @@ function start(){
 }
 async function loadRecognizer(){
  if(recognizer)return;
- const plugin=window.Capacitor?.Plugins?.NativeWhisper;
- if(!plugin)throw new Error('Native Whisper is unavailable. Install the Android APK build.');
+ const plugin=window.Capacitor?.Plugins?.NativeSpeech;
+ if(!plugin)throw new Error('Android on-device speech recognition is unavailable. Install the latest Android APK.');
  recognizer=true;
- if(!window.__whisperListenersReady){
-   window.__whisperListenersReady=true;
+ if(!window.__nativeSpeechListenersReady){
+   window.__nativeSpeechListenersReady=true;
    plugin.addListener('transcription',event=>{
      if(!active||answerFeedbackActive||!event?.text)return;
      setStatus('Heard: ' + event.text);
@@ -251,12 +251,12 @@ async function loadRecognizer(){
    plugin.addListener('error',event=>{
      listening=false;recognitionStarting=false;active=false;
      if(roundTimer){clearInterval(roundTimer);roundTimer=null}
-     setStatus(event?.message||'Whisper speech recognition failed. Press Start to retry.','bad');
+     setStatus(event?.message||'On-device speech recognition stopped. Press Start to retry.','bad');
    });
  }
 }
 function disconnectMicrophone(){
- const plugin=window.Capacitor?.Plugins?.NativeWhisper;
+ const plugin=window.Capacitor?.Plugins?.NativeSpeech;
  if(plugin)plugin.stop().catch(()=>{});
  audioSource=null;recognizerNode=null;mediaStream=null;
 }
@@ -265,14 +265,14 @@ async function startListening(){
  recognitionStarting=true;
  try{
    await loadRecognizer();
-   const plugin=window.Capacitor?.Plugins?.NativeWhisper;
+   const plugin=window.Capacitor?.Plugins?.NativeSpeech;
    await plugin.start();
    listening=true;recognitionStarting=false;
-   if(active){startRoundTimer();setStatus('Starting Whisper Base offline recognition. The first start downloads the model; this may take a few minutes.');}
+   if(active){startRoundTimer();setStatus('On-device speech recognition is ready. Say a square.');}
  }catch(error){
    recognitionStarting=false;listening=false;active=false;
-   console.error('Could not start Whisper Base.',error);
-   setStatus(error?.message||'Could not start Whisper Base. Check the connection and microphone permission, then retry.','bad');
+   console.error('Could not start Android on-device speech recognition.',error);
+   setStatus(error?.message||'Could not start on-device speech recognition. Check that an offline English speech pack is installed.','bad');
  }
 }
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}

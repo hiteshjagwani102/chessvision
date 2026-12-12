@@ -400,6 +400,21 @@ jobs:
                   if (!text.isEmpty()) {
                       JSObject data = new JSObject();
                       data.put("text", text);
+                      double confidence = 0.0;
+                      int words = 0;
+                      try {
+                          JSONObject result = new JSONObject(json);
+                          JSONArray items = result.optJSONArray("result");
+                          if (items != null && items.length() > 0) {
+                              double total = 0.0;
+                              for (int i = 0; i < items.length(); i++) {
+                                  JSONObject item = items.optJSONObject(i);
+                                  if (item != null && item.has("conf")) { total += item.optDouble("conf", 0.0); words++; }
+                              }
+                              if (words > 0) confidence = total / words;
+                          }
+                      } catch (Exception ignored) {}
+                      data.put("confidence", confidence);
                       notifyListeners("transcription", data);
                   }
               }

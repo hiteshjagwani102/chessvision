@@ -179,7 +179,7 @@ jobs:
           from pathlib import Path
           p = Path('android/app/src/main/java/com/hiteshjagwani102/chessvision/MainActivity.java')
           s = p.read_text()
-          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);\\n        registerPlugin(NativeWhisperPlugin.class);')
+          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);' + chr(10) + '        registerPlugin(NativeWhisperPlugin.class);')
           p.write_text(s)
           PY
 

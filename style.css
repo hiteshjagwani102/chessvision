@@ -812,3 +812,41 @@ body{
 button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  outline:2px solid #d9f36a!important;outline-offset:2px!important;
 }
+
+
+/* Blue-slate countdown and timer; remove any leftover violet surfaces. */
+.countdown-overlay{background:rgba(7,16,29,.88)!important}
+.countdown-number{color:#f5f8ff!important;text-shadow:0 8px 38px #000b,0 0 28px #9ab8d044!important}
+.countdown-caption{color:#d9f36a!important}
+.timer-readout,.board-tools .timer{
+ background:#17263b!important;color:#f4f7fb!important;
+ border:1px solid #3a506b!important;
+ box-shadow:0 4px 16px #0004!important;
+}
+.timer-readout small{color:#d9f36a!important}
+.timer-readout.challenge-active{
+ background:#1c3047!important;border-color:#9ab8c9!important;
+ color:#fff!important;box-shadow:0 0 0 2px #9ab8c922!important;
+}
+/* Bold, high-contrast solid chessmen with a sculpted, chess.com-like finish. */
+.piece-token{
+ width:92%!important;height:92%!important;
+ font-family:"DejaVu Sans","Noto Sans Symbols 2",serif!important;
+ font-size:clamp(36px,10vw,66px)!important;
+ font-weight:900!important;line-height:1!important;
+ color:#f8f8f4!important;
+ -webkit-text-stroke:1.15px #263448!important;
+ paint-order:stroke fill!important;
+ text-shadow:0 2px 0 #253449,0 4px 4px #0008!important;
+ filter:drop-shadow(0 2px 2px #0007)!important;
+ transform:translateY(-2%)!important;
+}
+.square.light .piece-token{color:#fffdf5!important;-webkit-text-stroke:1.2px #34445b!important}
+.square.dark .piece-token{color:#f7f7f2!important;-webkit-text-stroke:1.2px #253447!important}
+.piece-token.selected{
+ transform:translateY(-2%) scale(1.08)!important;
+ filter:drop-shadow(0 0 5px #d9f36a) drop-shadow(0 2px 2px #0008)!important;
+}
+/* Keep the algebraic move visible even after selecting the piece. */
+.status.feedback-good{color:#9ce8bd!important}
+.status.feedback-bad{color:#ff9da5!important}

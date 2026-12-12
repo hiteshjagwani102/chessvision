@@ -857,3 +857,17 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 .square.answer-wrong{background:#d94b58!important;box-shadow:inset 0 0 0 4px #fff0f1!important}
 .piece-token{font-family:"DejaVu Sans","Noto Sans Symbols 2",serif!important;font-size:clamp(40px,11vw,70px)!important;font-weight:900!important;line-height:1!important;color:#fffdf5!important;-webkit-text-stroke:1.4px #26384b!important;text-shadow:0 1px 0 #26384b,0 3px 0 #26384b,0 5px 6px #0009!important;filter:drop-shadow(0 2px 2px #0008)!important}
 .piece-token.selected{transform:scale(1.06)!important;filter:drop-shadow(0 0 6px #d9f36a) drop-shadow(0 2px 2px #0008)!important}
+
+/* Bold Staunton-inspired vector chessmen for the movement trainer. */
+.piece-token{
+ width:88%;height:88%;display:flex;align-items:center;justify-content:center;
+ color:#f8f7ef;--piece-outline:#243044;--piece-detail:#9aa6b6;
+ filter:drop-shadow(0 2px 1px #0008);cursor:grab;pointer-events:auto;
+ touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.staunton-piece{width:100%;height:100%;overflow:visible;display:block}
+.piece-token:active{cursor:grabbing}
+.piece-token.selected{filter:drop-shadow(0 0 5px #d9f36a) drop-shadow(0 2px 1px #0008);transform:scale(1.1)}
+/* Keep correct and incorrect feedback clearly green and red. */
+.square.answer-correct{background:#28b875!important;box-shadow:inset 0 0 0 4px #eafff3!important}
+.square.answer-wrong{background:#e34f5d!important;box-shadow:inset 0 0 0 4px #fff0f1!important}

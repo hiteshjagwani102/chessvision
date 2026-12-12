@@ -735,3 +735,80 @@ body{
 button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
   outline:2px solid #b9a6ff!important;outline-offset:2px!important;
 }
+
+
+/* Restore the original deep-blue theme with crisp white text. */
+:root{
+ color-scheme:dark!important;
+ background:#080d17!important;
+ color:#f4f7fb!important;
+ --surface:#111a29!important;
+ --surface-2:#172337!important;
+ --line:#26364d!important;
+ --muted:#8fa1b8!important;
+ --accent:#d9f36a!important;
+ --accent-ink:#17210c!important;
+}
+body{
+ color:#f4f7fb!important;
+ background:radial-gradient(ellipse at 50% -15%,#243956 0,transparent 48%),linear-gradient(160deg,#0c1422,#080d17 68%)!important;
+}
+.app-header h1,.sidebar-heading h2,.progress-header h2{color:#f4f7fb!important}
+.sub,.mode-hint,.sidebar-note,.training-options label{color:#c1ccda!important}
+.eyebrow,.sidebar-section-title{color:#d9f36a!important}
+.stats div,.progress-stat{
+ background:linear-gradient(145deg,#17253a,#101a2a)!important;
+ border:1px solid #26364d!important;
+ box-shadow:0 8px 22px #0004!important;
+}
+.stats small,.progress-stat small,.progress-row small{color:#aebdd0!important}
+.board .light,.light{background:#e8e5dc!important}
+.board .dark,.dark{background:#77917b!important}
+.light .file-label,.light .rank-label{color:#344034!important}
+.dark .file-label,.dark .rank-label{color:#f4f6ed!important}
+.board{box-shadow:0 24px 60px #0008,0 0 0 1px #ffffff18!important}
+.primary,.controls .primary{
+ background:#d9f36a!important;color:#17210c!important;
+ border-color:#d9f36a!important;
+ box-shadow:0 5px 18px #d9f36a28!important;
+}
+.controls .quiet,#stopBtn,.menu-button,.progress-button,
+.board-tools .icon-button,.board-tools .timer,.board-tools select{
+ background:#17263b!important;color:#f4f7fb!important;border-color:#30445f!important;
+}
+.controls{background:#101a2a!important;border-color:#26364d!important}
+.settings-sidebar{
+ background:#101b2c!important;color:#f4f7fb!important;
+ border-left:1px solid #34465f!important;
+ box-shadow:-20px 0 55px #0009!important;
+}
+.sidebar-heading{border-bottom:1px solid #26364d!important}
+.sidebar-close,.settings-sidebar .board-tools button,
+.settings-sidebar .board-tools select,#voiceSelect,.training-options select,
+.themed-select-trigger{
+ background:#192940!important;color:#f4f7fb!important;
+ border:1px solid #354964!important;border-radius:0!important;
+}
+.training-options{background:transparent!important;border:0!important}
+.themed-select-menu{background:#111d2e!important;border-color:#405571!important}
+.themed-select-option{color:#eaf0f8!important}
+.themed-select-option[aria-selected=true]{background:#263a52!important;color:#d9f36a!important}
+.themed-select-option:hover:not(:disabled),.themed-select-option:focus-visible{
+ background:#30445f!important;color:#fff!important;box-shadow:inset 3px 0 #d9f36a!important;
+}
+.progress-screen{
+ background:radial-gradient(ellipse at 50% -15%,#243956 0,transparent 48%),#0b1320!important;
+ color:#f4f7fb!important;
+}
+.progress-row,.progress-empty{background:#142137!important;border-color:#26364d!important;color:#f4f7fb!important}
+.status{color:#f4f7fb!important}
+.status.good{color:#9ce8bd!important}
+.status.bad{color:#ff9da5!important}
+/* Keep the correct/incorrect answer feedback vivid and distinct. */
+.square.answer-correct{background:#31bd79!important;box-shadow:inset 0 0 0 4px #eafff3!important}
+.square.answer-wrong{background:#e45d68!important;box-shadow:inset 0 0 0 4px #fff0f1!important}
+.square.target-square,.square.target-band,.square.memory-flash{background:#e8d35d!important}
+.piece-token.selected{filter:drop-shadow(0 0 5px #d9f36a)!important}
+button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
+ outline:2px solid #d9f36a!important;outline-offset:2px!important;
+}

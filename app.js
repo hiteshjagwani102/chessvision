@@ -541,8 +541,7 @@ boardEl.addEventListener('click',event=>{
     if(token){
       pieceSelected=!pieceSelected;token.classList.toggle('selected',pieceSelected);
       boardEl.querySelectorAll('.piece-destination').forEach(el=>el.classList.remove('piece-destination'));
-      if(pieceSelected){setStatus('Piece selected. Tap its destination square, or drag it there.')}
-      else setStatus('Piece deselected. Tap it again to select.');
+      if(pieceSelected){pieceStatus('Piece selected · tap its destination.')}\n      else pieceStatus('Piece deselected · tap it to select.');
       return;
     }
     if(pieceSelected||tapped===target)attemptPieceMove(squareEl);

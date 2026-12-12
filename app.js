@@ -413,7 +413,7 @@ function runCountdown(onComplete){
  countdownTimer=setInterval(()=>{
   if(token!==countdownToken)return;
   value--;
-  if(value===0){clearInterval(countdownTimer);countdownTimer=null;countdownOverlay.hidden=true;onComplete();return}
+  if(value===0){clearInterval(countdownTimer);countdownTimer=null;countdownOverlay.hidden=true;boardEl.classList.remove('game-initializing');onComplete();return}
   paint();
  },1000);
 }
@@ -436,6 +436,7 @@ function beginTrainingRound(){
 function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
+ boardEl.classList.add('game-initializing');
  enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;updateStats();
  nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
 }

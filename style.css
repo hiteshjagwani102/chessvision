@@ -322,3 +322,21 @@ footer{display:none}
   .controls .icon-button{width:38px;height:38px;min-width:38px}
   .status{font-size:11px}
 }
+
+/* Custom theme-matched dropdowns: keep Android/WebView native select UI out of sight. */
+.native-select-source{display:none!important}
+.themed-select{position:relative;width:100%;min-width:0}
+.themed-select-trigger{width:100%;height:46px;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px;border:1px solid #354964;border-radius:0;background:#192940;color:#edf3fb;font-size:14px;font-weight:600;text-align:left;box-shadow:none}
+.themed-select-trigger:disabled{opacity:.42;cursor:not-allowed}
+.themed-select-chevron{color:var(--accent);font-size:19px;line-height:1;transition:transform .16s ease}
+.themed-select.is-open .themed-select-chevron{transform:rotate(180deg)}
+.themed-select-menu{position:absolute;z-index:60;top:calc(100% + 5px);left:0;right:0;max-height:min(42vh,260px);overflow-y:auto;padding:5px;background:#111d2e;border:1px solid #405571;box-shadow:0 14px 32px #0009}
+.themed-select-menu[hidden]{display:none}
+.themed-select-option{display:block;width:100%;min-height:42px;padding:10px 12px;border:0;border-radius:0;background:transparent;color:#dce6f3;font-size:13px;font-weight:600;text-align:left;box-shadow:none}
+.themed-select-option[aria-selected=true]{background:#263a52;color:var(--accent)}
+.themed-select-option:hover:not(:disabled),.themed-select-option:focus-visible{background:#2a405d;color:#fff;outline:0;box-shadow:inset 3px 0 var(--accent)}
+.themed-select-option:disabled{opacity:.4}
+.themed-select-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.settings-sidebar .board-tools .themed-select{grid-column:1/-1}
+.settings-sidebar .board-tools .themed-select-trigger{height:44px;border:1px solid #354964;background:#192940;color:#edf3fb;font-size:13px}
+@media(max-width:380px){.themed-select-trigger{font-size:13px;padding:0 9px}.themed-select-option{font-size:12px}}

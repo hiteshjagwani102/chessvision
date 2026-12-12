@@ -47,6 +47,9 @@ jobs:
       - name: Prepare app assets
         run: npm run build:web
 
+      - name: Generate Android project
+        run: npx cap add android
+
       - name: Generate SquareMind web and Android icons
         run: |
           python3 -m pip install --quiet cairosvg pillow
@@ -81,9 +84,6 @@ jobs:
               content=content.replace('</resources>','<string name="app_name">SquareMind Chess</string></resources>')
           strings.write_text(content)
           PY
-
-      - name: Generate Android project
-        run: npx cap add android
 
       - name: Add native Android text-to-speech bridge
         run: |

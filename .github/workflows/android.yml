@@ -146,21 +146,32 @@ jobs:
           }
           JAVA
 
-      - name: Add native Android on-device speech recognition
+      - name: Add Vosk offline speech model and Android library
+        run: |
+          mkdir -p android/app/src/main/assets
+          curl -fL --retry 3 --retry-delay 2 "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip" -o /tmp/vosk-model.zip
+          unzip -q /tmp/vosk-model.zip -d android/app/src/main/assets
+          mv android/app/src/main/assets/vosk-model-small-en-in-0.4 android/app/src/main/assets/model
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          marker = 'dependencies {'
+          if marker not in s:
+              raise SystemExit('Could not find Android dependencies block')
+          deps = "    implementation 'com.alphacephei:vosk-android:0.3.47@aar'\\n    implementation 'net.java.dev.jna:jna:5.13.0@aar'\\n"
+          if 'vosk-android' not in s:
+              s = s.replace(marker, marker + '\\n' + deps, 1)
+          p.write_text(s)
+          PY
+
+      - name: Add native Vosk offline speech recognition
         run: |
           PACKAGE_DIR='android/app/src/main/java/com/hiteshjagwani102/chessvision'
-          cat > "$PACKAGE_DIR/NativeSpeechPlugin.java" <<'JAVA'
+          cat > "$PACKAGE_DIR/NativeVoskPlugin.java" <<'JAVA'
           package com.hiteshjagwani102.chessvision;
 
           import android.Manifest;
-          import android.content.Intent;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.speech.RecognitionListener;
-          import android.speech.RecognizerIntent;
-          import android.speech.SpeechRecognizer;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
@@ -169,17 +180,24 @@ jobs:
           import com.getcapacitor.annotation.CapacitorPlugin;
           import com.getcapacitor.annotation.Permission;
           import com.getcapacitor.annotation.PermissionCallback;
-          import java.util.ArrayList;
-          import java.util.Locale;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import org.vosk.Model;
+          import org.vosk.Recognizer;
+          import org.vosk.android.RecognitionListener;
+          import org.vosk.android.SpeechService;
+          import org.vosk.android.StorageService;
 
           @CapacitorPlugin(name = "NativeSpeech", permissions = {
               @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
           })
-          public class NativeSpeechPlugin extends Plugin {
-              private final Handler handler = new Handler(Looper.getMainLooper());
-              private volatile boolean active = false;
-              private SpeechRecognizer speechRecognizer;
-              private final Runnable restartTask = this::beginRecognition;
+          public class NativeVoskPlugin extends Plugin {
+              private Model model;
+              private Recognizer recognizer;
+              private SpeechService speechService;
+              private boolean loading = false;
+              private boolean active = false;
+              private PluginCall pendingCall;
 
               @PluginMethod
               public void start(PluginCall call) {
@@ -187,63 +205,121 @@ jobs:
                       requestPermissionForAlias("microphone", call, "permissionResult");
                       return;
                   }
-                  begin(call);
+                  startWithModel(call);
               }
 
               @PermissionCallback
               private void permissionResult(PluginCall call) {
-                  if (getPermissionState("microphone") == PermissionState.GRANTED) begin(call);
+                  if (getPermissionState("microphone") == PermissionState.GRANTED) startWithModel(call);
                   else call.reject("Microphone permission is required for voice practice.");
               }
 
-              private void begin(PluginCall call) {
-                  if (Build.VERSION.SDK_INT < 31 ||
-                      !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
-                      call.reject("On-device speech recognition is unavailable. Update the Google speech service and install an English offline speech pack, then try again.");
+              private void startWithModel(PluginCall call) {
+                  if (active && speechService != null) { call.resolve(); return; }
+                  if (model != null) { startRecognition(call); return; }
+                  if (loading) {
+                      call.reject("Vosk is still loading. Please wait a moment and press Start again.");
                       return;
                   }
-                  if (active) { call.resolve(); return; }
+                  loading = true;
+                  pendingCall = call;
+                  emitStatus("Loading the offline Vosk speech model…");
+                  StorageService.unpack(getContext(), "model", "model",
+                      (path) -> {
+                          loading = false;
+                          try {
+                              model = new Model(path);
+                              startRecognition(pendingCall);
+                          } catch (Exception e) {
+                              PluginCall waiting = pendingCall;
+                              pendingCall = null;
+                              if (waiting != null) waiting.reject("Could not load the Vosk model: " + e.getMessage());
+                              emitError("Could not load the offline speech model.");
+                          }
+                      },
+                      (exception) -> {
+                          loading = false;
+                          PluginCall waiting = pendingCall;
+                          pendingCall = null;
+                          if (waiting != null) waiting.reject("Could not unpack the offline Vosk model: " + exception.getMessage());
+                          emitError("Could not prepare the offline Vosk model.");
+                      });
+              }
+
+              private String squareGrammar() throws Exception {
+                  String[][] files = {
+                      {"a", "alpha", "ay", "aye"}, {"b", "bravo", "bee"},
+                      {"c", "charlie", "cee", "see"}, {"d", "delta", "dee"},
+                      {"e", "echo", "ee"}, {"f", "foxtrot", "eff"},
+                      {"g", "golf", "gee"}, {"h", "hotel", "aitch"}
+                  };
+                  String[][] ranks = {
+                      {"one", "1"}, {"two", "2"}, {"three", "3"}, {"four", "4"},
+                      {"five", "5"}, {"six", "6"}, {"seven", "7"}, {"eight", "8"}
+                  };
+                  JSONArray grammar = new JSONArray();
+                  for (String[] file : files) {
+                      for (String word : file) grammar.put(word);
+                      for (String[] rank : ranks) {
+                          for (String f : file) {
+                              for (String r : rank) grammar.put(f + " " + r);
+                          }
+                      }
+                  }
+                  for (String[] rank : ranks) for (String word : rank) grammar.put(word);
+                  grammar.put("[unk]");
+                  return grammar.toString();
+              }
+
+              private void startRecognition(PluginCall call) {
                   try {
-                      speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
-                      speechRecognizer.setRecognitionListener(new Listener());
+                      if (recognizer == null) recognizer = new Recognizer(model, 16000.0f, squareGrammar());
+                      speechService = new SpeechService(recognizer, 16000.0f);
+                      speechService.startListening(new RecognitionListener() {
+                          @Override public void onPartialResult(String hypothesis) {
+                              String text = extract(hypothesis, "partial");
+                              if (!text.isEmpty()) {
+                                  JSObject data = new JSObject();
+                                  data.put("text", text);
+                                  notifyListeners("partial", data);
+                              }
+                          }
+                          @Override public void onResult(String hypothesis) { emitTranscription(hypothesis); }
+                          @Override public void onFinalResult(String hypothesis) { emitTranscription(hypothesis); }
+                          @Override public void onError(Exception exception) {
+                              if (active) emitError("Vosk microphone error: " + exception.getMessage());
+                          }
+                          @Override public void onTimeout() {
+                              if (active && speechService != null) {
+                                  try { speechService.startListening(this); }
+                                  catch (Exception e) { emitError("Vosk could not restart listening: " + e.getMessage()); }
+                              }
+                          }
+                      });
                       active = true;
-                      beginRecognition();
-                      call.resolve();
-                      emitStatus("On-device English speech recognition is ready. Say a chess square.");
+                      PluginCall waiting = pendingCall != null ? pendingCall : call;
+                      pendingCall = null;
+                      if (waiting != null) waiting.resolve();
+                      emitStatus("Vosk is listening offline. Say a chess square.");
                   } catch (Exception e) {
                       active = false;
-                      releaseRecognizer();
-                      call.reject("Could not initialize on-device speech recognition: " + e.getMessage());
+                      PluginCall waiting = pendingCall != null ? pendingCall : call;
+                      pendingCall = null;
+                      if (waiting != null) waiting.reject("Could not start Vosk: " + e.getMessage());
                   }
               }
 
-              private Intent recognitionIntent() {
-                  Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN");
-                  intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
-                  intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-                  intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-                  intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-                  return intent;
+              private String extract(String json, String key) {
+                  try { return new JSONObject(json).optString(key, "").trim(); }
+                  catch (Exception ignored) { return ""; }
               }
 
-              private void beginRecognition() {
-                  if (!active || speechRecognizer == null) return;
-                  handler.removeCallbacks(restartTask);
-                  try {
-                      speechRecognizer.startListening(recognitionIntent());
-                  } catch (Exception e) {
-                      emitStatus("Restarting the on-device microphone listener…");
-                      scheduleRestart(700);
-                  }
-              }
-
-              private void scheduleRestart(long delay) {
-                  if (active) {
-                      handler.removeCallbacks(restartTask);
-                      handler.postDelayed(restartTask, delay);
+              private void emitTranscription(String json) {
+                  String text = extract(json, "text");
+                  if (!text.isEmpty()) {
+                      JSObject data = new JSObject();
+                      data.put("text", text);
+                      notifyListeners("transcription", data);
                   }
               }
 
@@ -259,76 +335,42 @@ jobs:
                   notifyListeners("error", data);
               }
 
-              private class Listener implements RecognitionListener {
-                  @Override public void onReadyForSpeech(Bundle params) {}
-                  @Override public void onBeginningOfSpeech() {}
-                  @Override public void onRmsChanged(float rmsdB) {}
-                  @Override public void onBufferReceived(byte[] buffer) {}
-                  @Override public void onEndOfSpeech() {}
-                  @Override public void onEvent(int eventType, Bundle params) {}
-
-                  @Override public void onResults(Bundle results) {
-                      ArrayList<String> matches = results == null ? null :
-                          results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                      if (matches != null && !matches.isEmpty()) {
-                          JSObject data = new JSObject();
-                          data.put("text", matches.get(0));
-                          notifyListeners("transcription", data);
-                      }
-                      scheduleRestart(180);
-                  }
-
-                  @Override public void onPartialResults(Bundle partialResults) {}
-
-                  @Override public void onError(int error) {
-                      if (!active) return;
-                      if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                          active = false;
-                          emitError("Microphone permission is missing. Allow microphone access and press Start again.");
-                          return;
-                      }
-                      if (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ||
-                          error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
-                          active = false;
-                          emitError("The English offline speech pack is unavailable. Install English (India) or English (US) for offline speech recognition.");
-                          return;
-                      }
-                      scheduleRestart(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 700 : 250);
-                  }
-              }
-
               @PluginMethod
               public void stop(PluginCall call) {
                   active = false;
-                  handler.removeCallbacksAndMessages(null);
-                  releaseRecognizer();
-                  call.resolve();
-              }
-
-              private void releaseRecognizer() {
-                  if (speechRecognizer != null) {
-                      try { speechRecognizer.cancel(); } catch (Exception ignored) {}
-                      try { speechRecognizer.destroy(); } catch (Exception ignored) {}
-                      speechRecognizer = null;
+                  if (speechService != null) {
+                      speechService.stop();
+                      speechService = null;
                   }
+                  if (recognizer != null) {
+                      recognizer.close();
+                      recognizer = null;
+                  }
+                  call.resolve();
               }
 
               @Override
               protected void handleOnDestroy() {
                   active = false;
-                  handler.removeCallbacksAndMessages(null);
-                  releaseRecognizer();
+                  if (speechService != null) { speechService.stop(); speechService = null; }
+                  if (recognizer != null) { recognizer.close(); recognizer = null; }
+                  if (model != null) { model.close(); model = null; }
                   super.handleOnDestroy();
               }
           }
           JAVA
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('android/app/src/main/java/com/hiteshjagwani102/chessvision/MainActivity.java')
-          s = p.read_text()
-          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);' + chr(10) + '        registerPlugin(NativeSpeechPlugin.class);')
-          p.write_text(s)
-          PY
+          cat > "$PACKAGE_DIR/MainActivity.java" <<'JAVA'
+          package com.hiteshjagwani102.chessvision;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(NativeTTSPlugin.class);
+                  registerPlugin(NativeVoskPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
 
       - name: Add microphone permission
         run: |

@@ -1,6 +1,9 @@
 const boardEl=document.getElementById('board');
 const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');
+const stopBtn=document.getElementById('stopBtn');
+const countdownOverlay=document.getElementById('countdownOverlay');
+const countdownNumber=document.getElementById('countdownNumber');
 const nextBtn=document.getElementById('nextBtn');
 const flipBtn=document.getElementById('flipBtn');
 const coordinatesBtn=document.getElementById('coordinatesBtn');
@@ -20,7 +23,7 @@ const files='abcdefgh';
 const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
-let target=null, active=false, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
+let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false;
 const modeLabels={square:'Individual squares',file:'Files',rank:'Ranks',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge'};
 const modeDescriptions={square:'Name the highlighted square.',file:'Name the highlighted file (A–H).',rank:'Name the highlighted rank (1–8).',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.'};
@@ -74,20 +77,16 @@ function enableMoveSound(){
 }
 function playAnswerSound(correct){
   if(!audioContext||audioContext.state!=='running')return;
-  const now=audioContext.currentTime;
-  const notes=correct?[660,880]:[260,190];
+  const now=audioContext.currentTime,notes=correct?[660,880]:[420,300,180];
   notes.forEach((frequency,index)=>{
-    const oscillator=audioContext.createOscillator();
-    const gain=audioContext.createGain();
-    const start=now+index*(correct?0.085:0.11);
-    oscillator.type='sine';
-    oscillator.frequency.setValueAtTime(frequency,start);
-    gain.gain.setValueAtTime(0.0001,start);
-    gain.gain.exponentialRampToValueAtTime(correct?0.12:0.10,start+0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001,start+0.095);
-    oscillator.connect(gain);gain.connect(audioContext.destination);
-    oscillator.start(start);oscillator.stop(start+0.105);
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=now+index*(correct?.085:.095);
+    oscillator.type=correct?'sine':'sawtooth';oscillator.frequency.setValueAtTime(frequency,start);
+    if(!correct)oscillator.frequency.exponentialRampToValueAtTime(Math.max(80,frequency*.72),start+.13);
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(correct?.12:.14,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+(correct?.095:.14));
+    oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(start);oscillator.stop(start+(correct?.105:.15));
   });
+  if(!correct&&navigator.vibrate)navigator.vibrate([100,55,150]);
 }
 function renderTimer(seconds){
   timerValueEl.textContent=seconds?seconds:'∞';
@@ -220,18 +219,75 @@ function parseAnswer(raw,mode='square'){
   if(match)return match[0];
   const direct=s.match(/\b([a-h])\s*([1-8])\b/);return direct?direct[1]+direct[2]:'';
 }
+function updateRunControls(){
+ startBtn.textContent=active?(paused?'▶':'Ⅱ'):'▶';
+ startBtn.setAttribute('aria-label',active?(paused?'Resume training':'Pause training'):'Start training');
+ startBtn.title=active?(paused?'Resume training':'Pause training'):'Start training';
+ stopBtn.disabled=!active;nextBtn.disabled=!active||paused;
+}
+function playCountdownTick(final=false){
+ if(!audioContext||audioContext.state!=='running')return;
+ const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+ oscillator.type='sine';oscillator.frequency.value=final?880:620;
+ gain.gain.setValueAtTime(.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.11,audioContext.currentTime+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.16);
+ oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.17);
+}
+function runCountdown(onComplete){
+ const token=++countdownToken;let value=3;countdownOverlay.hidden=false;
+ const paint=()=>{countdownNumber.textContent=String(value);countdownNumber.classList.remove('countdown-pop');void countdownNumber.offsetWidth;countdownNumber.classList.add('countdown-pop');playCountdownTick(value===1)};
+ paint();
+ countdownTimer=setInterval(()=>{
+  if(token!==countdownToken)return;
+  value--;
+  if(value===0){clearInterval(countdownTimer);countdownTimer=null;countdownOverlay.hidden=true;onComplete();return}
+  paint();
+ },1000);
+}
+function beginTrainingRound(){
+ if(!active||paused)return;
+ clearModeTimers();
+ if(currentMode()==='challenge')startChallenge();
+ if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();
+ if(currentDirection()==='speak'||['pair','memory'].includes(currentMode())){
+  if(currentMode()==='pair')setStatus('Tap the two squares in the spoken route, in order.');
+  else if(currentMode()==='memory')setStatus('Watch the squares, then recall them in order.');
+  else setStatus('Listen to the prompt, then tap the matching square on the board.');
+  if(listening&&['pair','memory'].includes(currentMode())){disconnectMicrophone();listening=false}
+  updateRunControls();return;
+ }
+ if(listening){setStatus('Listening. '+modeDescriptions[currentMode()]);updateRunControls();return}
+ setStatus('Starting offline Vosk recognition.');void startListening();updateRunControls();
+}
 function start(){
-  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.(()=>{});
-  enableMoveSound();
-  active=true;score=0;attempts=0;streak=0;sequence=[];sequenceIndex=0;updateStats();
-  clearModeTimers();
-  if(currentMode()==='challenge')startChallenge();
-  if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();
-  startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';nextBtn.disabled=false;
- if(currentDirection()==='speak'||['pair','memory'].includes(currentMode())){if(currentMode()==='pair')setStatus('Tap the two squares in the spoken route, in order.');else if(currentMode()==='memory')setStatus('Watch the squares, then recall them in order.');else setStatus('Listen to the prompt, then tap the matching square on the board.');if(listening&&['pair','memory'].includes(currentMode())){disconnectMicrophone();listening=false}return}
- if(listening){setStatus('Listening. '+modeDescriptions[currentMode()]);return}
- setStatus('Starting offline Vosk recognition.');
- void startListening();
+ if(active){if(paused)resumeTraining();else pauseTraining();return}
+ clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
+ enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;sequence=[];sequenceIndex=0;updateStats();
+ nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
+}
+function pauseTraining(){
+ if(!active||paused)return;
+ paused=true;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
+ countdownOverlay.hidden=true;stopChallenge();if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+ disconnectMicrophone();listening=false;recognitionStarting=false;
+ window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
+ setStatus('Paused. Press Resume when you are ready.');updateRunControls();
+}
+function resumeTraining(){
+ if(!active||!paused)return;
+ paused=false;enableMoveSound();setStatus('Get ready…');
+ runCountdown(()=>{
+  if(currentDirection()==='visual'&&!['pair','memory'].includes(currentMode()))void startListening();
+  else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else promptTarget();updateRunControls()}
+ });updateRunControls();
+}
+function stopTraining(){
+ active=false;paused=false;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
+ countdownOverlay.hidden=true;stopChallenge();clearModeTimers();clearAnswerFeedback();
+ if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+ disconnectMicrophone();listening=false;recognitionStarting=false;
+ window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();target=null;renderTargetHighlight();renderTimer(Number(timerModeEl.value)||0);
+ setStatus('Stopped. Tap Start to begin again.');updateRunControls();
 }
 async function loadRecognizer(){
  if(recognizer)return;
@@ -241,7 +297,7 @@ async function loadRecognizer(){
  if(!window.__nativeSpeechListenersReady){
    window.__nativeSpeechListenersReady=true;
    plugin.addListener('transcription',event=>{
-     if(!active||answerFeedbackActive||!event?.text)return;
+     if(!active||paused||answerFeedbackActive||!event?.text)return;
      setStatus('Heard: ' + event.text);
      checkAnswer(event.text);
    });
@@ -268,7 +324,7 @@ async function startListening(){
    const plugin=window.Capacitor?.Plugins?.NativeSpeech;
    await plugin.start();
    listening=true;recognitionStarting=false;
-   if(active){startRoundTimer();setStatus('Vosk is listening offline. Say a square.');}
+   if(active&&!paused){startRoundTimer();setStatus('Vosk is listening offline. Say a square.');}
  }catch(error){
    recognitionStarting=false;listening=false;active=false;
    console.error('Could not start offline Vosk speech recognition.',error);
@@ -304,12 +360,13 @@ function setSettingsOpen(open){document.body.classList.toggle('settings-open',op
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape')setSettingsOpen(false)});
 buildBoard();updateModeUI();
 startBtn.addEventListener('click',start);
+stopBtn.addEventListener('click',stopTraining);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare()}});
 modeEl?.addEventListener('change',()=>{updateModeUI();if(active){clearModeTimers();if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();if(['pair','memory'].includes(currentMode())&&listening){disconnectMicrophone();listening=false}else if(!['pair','memory'].includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening()}});
 directionEl?.addEventListener('change',()=>{renderTargetHighlight();if(active){promptTarget();if(currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
 voiceSelectEl?.addEventListener('change',()=>{if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{
-  if(!active||answerFeedbackActive)return;
+  if(!active||paused||answerFeedbackActive)return;
   const squareEl=event.target.closest('.square');if(!squareEl)return;
   const tapped=squareEl.dataset.square,mode=currentMode();
   if(mode==='pair'){

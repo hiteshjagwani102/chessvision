@@ -50,11 +50,16 @@
 
     <section class="controls">
       <button class="primary icon-button" id="startBtn" type="button" aria-label="Start training" title="Start training">▶</button>
+      <button class="quiet icon-button" id="stopBtn" type="button" aria-label="Stop training" title="Stop training" disabled>■</button>
       <button class="quiet icon-button" id="nextBtn" type="button" aria-label="Skip square" title="Skip square" disabled>⏭</button>
     </section>
+    <div class="countdown-overlay" id="countdownOverlay" hidden aria-live="assertive" aria-label="Starting countdown">
+      <div class="countdown-number" id="countdownNumber">3</div>
+      <div class="countdown-caption">GET READY</div>
+    </div>
 
     <footer>Voice recognition runs offline with the Vosk speech model bundled in the app.</footer>
   </main>
-  <script src="./app.js?v=35"></script>
+  <script src="./app.js?v=36"></script>
 </body>
 </html>

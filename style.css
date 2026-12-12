@@ -340,3 +340,10 @@ footer{display:none}
 .settings-sidebar .board-tools .themed-select{grid-column:1/-1}
 .settings-sidebar .board-tools .themed-select-trigger{height:44px;border:1px solid #354964;background:#192940;color:#edf3fb;font-size:13px}
 @media(max-width:380px){.themed-select-trigger{font-size:13px;padding:0 9px}.themed-select-option{font-size:12px}}
+
+/* Neutral slate dropdown selection; no decorative arrow or yellow accent. */
+.themed-select-trigger{justify-content:flex-start}
+.themed-select-chevron{display:none!important}
+.themed-select-option[aria-selected=true]{background:#263a52;color:#f1f5fa}
+.themed-select-option:hover:not(:disabled),.themed-select-option:focus-visible{background:#30445f;color:#fff;box-shadow:inset 3px 0 #8fa7c4}
+.themed-select-trigger:focus-visible{outline:2px solid #8fa7c4;outline-offset:2px}

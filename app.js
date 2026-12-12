@@ -29,7 +29,7 @@ const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
-let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false;
+let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[];
 const modeLabels={square:'Individual squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
 const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Read the move shown on screen, then tap the correct destination square.'};
@@ -109,7 +109,26 @@ function startChallenge(seconds=challengeSeconds){
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
 function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
-function pieceStatus(){setStatus(`Move: ${pieceNotation()}`)}
+function announceMove(){
+ const overlay=document.getElementById('moveAnnouncement');
+ const notation=pieceNotation();
+ if(overlay){
+  overlay.textContent=notation;
+  overlay.classList.remove('is-visible');
+  void overlay.offsetWidth;
+  overlay.classList.add('is-visible');
+  if(moveAnnouncementTimer)clearTimeout(moveAnnouncementTimer);
+  const spokenText=pieceType==='Pawn'?'Pawn to '+target:pieceType+' to '+target;
+  const estimatedSpeechMs=Math.max(1100,Math.min(2600,650+spokenText.length*82));
+  moveAnnouncementTimer=window.setTimeout(()=>{
+   overlay.classList.remove('is-visible');
+   moveAnnouncementTimer=null;
+  },estimatedSpeechMs);
+ }
+ const spokenText=pieceType==='Pawn'?'Pawn to '+target:pieceType+' to '+target;
+ say(spokenText);
+}
+function pieceStatus(){setStatus('')}
 function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
 
 function buildBoard(){
@@ -213,7 +232,7 @@ function startPieceChallenge(){
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
  });
  boardEl.querySelector(`[data-square="${from}"]`)?.appendChild(token);
- renderTargetHighlight();pieceStatus();
+ renderTargetHighlight();pieceStatus();announceMove();
 }
 function enableMoveSound(){
   const AudioContext=window.AudioContext||window.webkitAudioContext;

@@ -17,8 +17,6 @@ const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
-const MODEL_FILE='vosk-model-small-en-in-0.4.tar';
-const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
 const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
@@ -237,104 +235,43 @@ function start(){
 }
 async function loadRecognizer(){
  if(recognizer)return;
- if(modelLoadPromise)return modelLoadPromise;
- modelLoadPromise=(async()=>{
-   setStatus('Loading speech model. First use downloads about 38 MB...');
-   model=new Vosk.Model(MODEL_DOWNLOAD_URL,-1);
-   await new Promise((resolve,reject)=>{
-     model.on('load',message=>message.result?resolve():reject(new Error('The speech model could not be loaded.')));
-     model.on('error',message=>reject(new Error(message.error||'The speech model could not be loaded.')));
+ const plugin=window.Capacitor?.Plugins?.NativeWhisper;
+ if(!plugin)throw new Error('Native Whisper is unavailable. Install the Android APK build.');
+ recognizer=true;
+ if(!window.__whisperListenersReady){
+   window.__whisperListenersReady=true;
+   plugin.addListener('transcription',event=>{
+     if(!active||answerFeedbackActive||!event?.text)return;
+     checkAnswer(event.text);
    });
-   recognizer=new model.KaldiRecognizer(audioContext.sampleRate,SQUARE_GRAMMAR);
-   recognizer.on('partialresult',message=>{
-     if(answerFeedbackActive)return;
-     const partial=String(message.result.partial||'').trim();
-     if(!partial)return;
-     if(!finalizingAnswer&&parseAnswer(partial,currentMode())===(currentMode()==='file'?target?.[0]:currentMode()==='rank'?target?.[1]:target)){
-       finalizingAnswer=true;
-       checkAnswer(partial);
-       recognizer.retrieveFinalResult();
-     }
+   plugin.addListener('status',event=>{
+     if(event?.message)setStatus(event.message);
    });
-   recognizer.on('result',message=>{
-     finalizingAnswer=false;
-     if(message.result.text)checkAnswer(message.result.text);
-   });
-   recognizer.on('error',message=>{
-     console.error('On-device speech recognition failed.',message.error);
+   plugin.addListener('error',event=>{
      listening=false;recognitionStarting=false;active=false;
      if(roundTimer){clearInterval(roundTimer);roundTimer=null}
-     disconnectMicrophone();
-     setStatus('On-device speech recognition failed. Press Start to try again.','bad');
+     setStatus(event?.message||'Whisper speech recognition failed. Press Start to retry.','bad');
    });
- })();
- try{await modelLoadPromise}catch(error){
-   model?.terminate();model=null;recognizer=null;modelLoadPromise=null;
-   throw error;
  }
-}
-function connectMicrophone(){
- if(audioSource)return;
- audioSource=audioContext.createMediaStreamSource(mediaStream);
- recognizerNode=audioContext.createScriptProcessor(2048,1,1);
- recognizerNode.onaudioprocess=event=>{
-   const output=event.outputBuffer;
-   for(let channel=0;channel<output.numberOfChannels;channel++)output.getChannelData(channel).fill(0);
-   try{recognizer.acceptWaveform(event.inputBuffer)}catch(error){
-     console.error('On-device speech recognition failed.',error);
-     listening=false;recognitionStarting=false;active=false;
-     if(roundTimer){clearInterval(roundTimer);roundTimer=null}
-     disconnectMicrophone();
-     setStatus('Speech recognition failed. Press Start to try again.','bad');
-     return;
-   }
-   const input=event.inputBuffer.getChannelData(0);
-   let peak=0;
-   for(let i=0;i<input.length;i+=8)peak=Math.max(peak,Math.abs(input[i]));
- };
- audioSource.connect(recognizerNode);
- recognizerNode.connect(audioContext.destination);
- mediaStream.getAudioTracks().forEach(track=>{
-   track.onended=()=>{
-     listening=false;recognitionStarting=false;active=false;
-     if(roundTimer){clearInterval(roundTimer);roundTimer=null}
-     disconnectMicrophone();
-     setStatus('Microphone disconnected. Press Start to try again.','bad');
-   };
- });
 }
 function disconnectMicrophone(){
- if(recognizerNode){recognizerNode.onaudioprocess=null;recognizerNode.disconnect();recognizerNode=null}
- if(audioSource){audioSource.disconnect();audioSource=null}
- if(mediaStream){
-   mediaStream.getTracks().forEach(track=>{track.onended=null;track.stop()});
-   mediaStream=null;
- }
+ const plugin=window.Capacitor?.Plugins?.NativeWhisper;
+ if(plugin)plugin.stop().catch(()=>{});
+ audioSource=null;recognizerNode=null;mediaStream=null;
 }
 async function startListening(){
  if(listening||recognitionStarting)return;
  recognitionStarting=true;
- let startupStep='microphone';
  try{
-   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone access requires a supported browser and HTTPS.');
-   if(!mediaStream)mediaStream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
-   if(!audioContext)throw new Error('Audio processing is not supported in this browser.');
-   await audioContext.resume();
-   startupStep='on-device speech model';
    await loadRecognizer();
-   startupStep='microphone audio processing';
-   connectMicrophone();
+   const plugin=window.Capacitor?.Plugins?.NativeWhisper;
+   await plugin.start();
    listening=true;recognitionStarting=false;
-   if(active){startRoundTimer();setStatus(currentDirection()==='speak'?'Listening. Repeat the square spoken aloud.':'Listening on this device. '+modeDescriptions[currentMode()])}
+   if(active){startRoundTimer();setStatus('Starting Whisper Base offline recognition. The first start downloads the model; this may take a few minutes.');}
  }catch(error){
-   recognitionStarting=false;listening=false;
-   mediaStream?.getTracks().forEach(track=>track.stop());
-   mediaStream=null;
-   console.error('Could not start on-device voice recognition.',error);
-   const errorName=error?.name||'';
-   const errorDetails=error instanceof Error?error.message:'';
-   const message=errorName==='NotAllowedError'?'Allow microphone access in your browser settings.':errorName==='QuotaExceededError'||errorDetails.toLowerCase().includes('quota')?'Free up browser storage and press Start to retry.':`Could not start ${startupStep}${errorDetails?`: ${errorDetails}`:'. Check your connection and press Start to retry.'}`;
-   setStatus(message,'bad');
+   recognitionStarting=false;listening=false;active=false;
+   console.error('Could not start Whisper Base.',error);
+   setStatus(error?.message||'Could not start Whisper Base. Check the connection and microphone permission, then retry.','bad');
  }
 }
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}

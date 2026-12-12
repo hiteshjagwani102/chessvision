@@ -126,7 +126,6 @@ function showAnswerFeedback(correct){
     statusEl.className='status';
     if(!active)return;
     if(correct)chooseSquare(true);
-    setStatus('Listening on this device. Say the highlighted square.');
   },correct?220:320);
 }
 function normalize(raw){
@@ -164,8 +163,6 @@ async function loadRecognizer(){
      if(!finalizingAnswer&&normalize(partial)===target){
        finalizingAnswer=true;
        recognizer.retrieveFinalResult();
-     }else if(statusEl.textContent!=='Voice picked up. Say the file letter and rank number.'){
-       setStatus('Voice picked up. Say the file letter and rank number.');
      }
    });
    recognizer.on('result',message=>{
@@ -203,9 +200,6 @@ function connectMicrophone(){
    const input=event.inputBuffer.getChannelData(0);
    let peak=0;
    for(let i=0;i<input.length;i+=8)peak=Math.max(peak,Math.abs(input[i]));
-   if(peak>0.008&&active&&statusEl.textContent==='Listening on this device. Say the highlighted square.'){
-     setStatus('Microphone is picking up audio. Say the highlighted square.');
-   }
  };
  audioSource.connect(recognizerNode);
  recognizerNode.connect(audioContext.destination);
@@ -254,7 +248,7 @@ async function startListening(){
 }
 buildBoard();
 startBtn.addEventListener('click',start);
-nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){chooseSquare(true);setStatus('Skipped. Find the new highlighted square.')}});
+nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive)chooseSquare(true)});
 flipBtn.addEventListener('click',()=>{
   inverted=!inverted;buildBoard();
   if(target)boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');

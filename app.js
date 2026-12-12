@@ -15,7 +15,7 @@ const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
 const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify(FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap(rankNames=>fileNames.flatMap(fileName=>rankNames.map(rankName=>`${fileName} ${rankName}`)))));
-let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
+let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -95,15 +95,39 @@ function updateStats(){
   accuracyEl.textContent=attempts?Math.round(score/attempts*100)+'%':'—';
 }
 function checkAnswer(raw){
-  if(!active||!target)return;
+  if(!active||!target||answerFeedbackActive)return;
   const value=normalize(raw);
   if(!value){setStatus('Voice detected. Say the file letter, then the rank number.','bad');return}
   attempts++;
   if(value===target){
-    score++;streak++;updateStats();setStatus('Correct. Next square.','good');chooseSquare(true);
+    score++;streak++;updateStats();showAnswerFeedback(true);
   }else{
-    streak=0;updateStats();setStatus('Not quite. Try again.','bad');
+    streak=0;updateStats();showAnswerFeedback(false);
   }
+}
+function clearAnswerFeedback(){
+  if(feedbackTimer){clearTimeout(feedbackTimer);feedbackTimer=null}
+  boardEl.querySelectorAll('.answer-correct,.answer-wrong').forEach(el=>el.classList.remove('answer-correct','answer-wrong'));
+  answerFeedbackActive=false;
+  statusEl.className='status';
+  statusEl.textContent='';
+}
+function showAnswerFeedback(correct){
+  answerFeedbackActive=true;
+  if(correct&&roundTimer){clearInterval(roundTimer);roundTimer=null}
+  const square=boardEl.querySelector(`[data-square="${target}"]`);
+  square?.classList.add(correct?'answer-correct':'answer-wrong');
+  statusEl.textContent='';
+  statusEl.className=`status feedback ${correct?'feedback-good':'feedback-bad'}`;
+  feedbackTimer=window.setTimeout(()=>{
+    square?.classList.remove('answer-correct','answer-wrong');
+    feedbackTimer=null;
+    answerFeedbackActive=false;
+    statusEl.className='status';
+    if(!active)return;
+    if(correct)chooseSquare(true);
+    setStatus('Listening on this device. Say the highlighted square.');
+  },correct?220:320);
 }
 function normalize(raw){
   let s=String(raw||'').toLowerCase().trim().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');
@@ -114,6 +138,7 @@ function normalize(raw){
   return match?match[0]:'';
 }
 function start(){
+  clearAnswerFeedback();
   enableMoveSound();
   active=true;score=0;attempts=0;streak=0;updateStats();chooseSquare();
   startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';nextBtn.disabled=false;
@@ -133,6 +158,7 @@ async function loadRecognizer(){
    });
    recognizer=new model.KaldiRecognizer(audioContext.sampleRate,SQUARE_GRAMMAR);
    recognizer.on('partialresult',message=>{
+     if(answerFeedbackActive)return;
      const partial=String(message.result.partial||'').trim();
      if(!partial)return;
      if(!finalizingAnswer&&normalize(partial)===target){
@@ -228,7 +254,7 @@ async function startListening(){
 }
 buildBoard();
 startBtn.addEventListener('click',start);
-nextBtn.addEventListener('click',()=>{if(active){chooseSquare(true);setStatus('Skipped. Find the new highlighted square.')}});
+nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){chooseSquare(true);setStatus('Skipped. Find the new highlighted square.')}});
 flipBtn.addEventListener('click',()=>{
   inverted=!inverted;buildBoard();
   if(target)boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');

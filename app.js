@@ -32,7 +32,7 @@ let target=null, active=false, paused=false, countdownTimer=null, countdownToken
 let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[];
 const modeLabels={square:'Individual squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
-const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Listen to the piece and destination, then tap a legal destination square.'};
+const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Read the move shown on screen, then tap the correct destination square.'};
 function currentMode(){return modeEl?.value||'square'}
 function currentDirection(){return directionEl?.value||'visual'}
 const SETTINGS_KEY='chessvision-settings-v1';
@@ -108,7 +108,7 @@ function startChallenge(seconds=challengeSeconds){
  },100);
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){say(`${pieceType} to ${target[0].toUpperCase()}${target[1]}`);lastSpokenTarget=target;return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){const notation=({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target;lastSpokenTarget=target;setStatus(`Move: ${notation}`);return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -176,7 +176,6 @@ function startPieceChallenge(){
   if(!pieceDragging)return;
   if(Math.hypot(event.clientX-piecePointerX,event.clientY-piecePointerY)>8){
    pieceMoved=true;pieceSelected=true;token.classList.add('selected');
-   boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('piece-destination');
   }
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
   const under=document.elementFromPoint(event.clientX,event.clientY)?.closest('.square');
@@ -542,7 +541,7 @@ boardEl.addEventListener('click',event=>{
     if(token){
       pieceSelected=!pieceSelected;token.classList.toggle('selected',pieceSelected);
       boardEl.querySelectorAll('.piece-destination').forEach(el=>el.classList.remove('piece-destination'));
-      if(pieceSelected){boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('piece-destination');setStatus('Piece selected. Tap the announced square, or drag the piece there.')}
+      if(pieceSelected){setStatus('Piece selected. Tap its destination square, or drag it there.')}
       else setStatus('Piece deselected. Tap it again to select.');
       return;
     }

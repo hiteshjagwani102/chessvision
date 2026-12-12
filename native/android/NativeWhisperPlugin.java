@@ -11,6 +11,7 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -119,7 +120,7 @@ public class NativeWhisperPlugin extends Plugin {
             int offset = 0;
             while (recording.get() && offset < chunk) {
                 int read = recorder.read(pcm, offset, chunk - offset);
-                if (read < 0) throw new IllegalStateException("Microphone audio capture failed (" + read + ").");
+                if (read < 0) { if (!recording.get()) break; throw new IllegalStateException("Microphone audio capture failed (" + read + ")."); }
                 offset += read;
             }
             if (!recording.get()) break;
@@ -134,7 +135,8 @@ public class NativeWhisperPlugin extends Plugin {
                 }
             }
         }
-        recorder.stop(); recorder.release(); recorder = null;
+        try { if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop(); } catch (Exception ignored) {}
+        recorder.release(); recorder = null;
     }
 
     @PluginMethod

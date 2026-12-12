@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <title>SquareMind Chess — Chessboard and clock</title>
 <defs>
-  <clipPath id="board"><rect x="72" y="72" width="368" height="368" rx="38"/></clipPath>
+  <clipPath id="icon-board-clip"><rect x="72" y="72" width="368" height="368" rx="38"/></clipPath>
   <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#243d32" flood-opacity=".22"/></filter>
 </defs>
 <rect width="512" height="512" rx="112" fill="#f7f8f4"/>
-<g clip-path="url(#board)">
+<g clip-path="url(#icon-board-clip)">
   <rect x="72" y="72" width="184" height="184" fill="#77917b"/>
   <rect x="256" y="72" width="184" height="184" fill="#e8e5dc"/>
   <rect x="72" y="256" width="184" height="184" fill="#e8e5dc"/>

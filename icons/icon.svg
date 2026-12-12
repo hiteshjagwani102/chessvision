@@ -1,4 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><clipPath id="round"><rect x="12" y="12" width="488" height="488" rx="92"/></clipPath><pattern id="tiles" width="92" height="92" patternUnits="userSpaceOnUse"><rect width="92" height="92" fill="#eee8ff"/><rect width="46" height="46" fill="#8b76bd"/><rect x="46" y="46" width="46" height="46" fill="#8b76bd"/></pattern></defs>
-<g clip-path="url(#round)"><rect width="512" height="512" fill="#e8e0fb"/><rect x="66" y="66" width="380" height="380" rx="28" fill="url(#tiles)"/><rect x="250" y="250" width="46" height="46" fill="#7956d8"/><rect x="296" y="250" width="46" height="46" fill="#d8cafa"/><rect x="250" y="296" width="46" height="46" fill="#d8cafa"/><rect x="296" y="296" width="46" height="46" fill="#7956d8"/><rect x="66" y="66" width="380" height="380" rx="28" fill="none" stroke="#fff" stroke-width="10"/></g>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#29204b"/>
+      <stop offset="1" stop-color="#0d0a1c"/>
+    </linearGradient>
+    <linearGradient id="piece" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#e4dcff"/>
+      <stop offset="1" stop-color="#9d83ed"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="244" r="186" fill="#8d72db" opacity=".10"/>
+  <path d="M143 399h226v-27c0-13-10-23-23-23h-16l-13-34 20-41c11-23 8-53-8-72l-35-42 8-48c2-12-3-24-13-31l-28-20-7 45-28-22c-13-10-31-9-42 3l-35 38c-15 16-21 39-17 61l15 77-25 48c-7 14-7 30 0 44l14 26h-3c-13 0-23 10-23 23z" fill="url(#piece)"/>
+  <path d="M194 145l-15 19c-9 11-12 26-9 40l12 61 34-25-6-37 24-25-12-26z" fill="#6c58a9" opacity=".8"/>
+  <path d="M259 129l-5 38 37 32 23-18-22-39z" fill="#f2edff"/>
+  <circle cx="291" cy="172" r="7" fill="#17112d"/>
+  <path d="M206 251c22 11 49 13 72 4l24-10 19 34-21 38H187z" fill="#8069c4" opacity=".8"/>
+  <path d="M164 349h184l14 23H151z" fill="#f0ebff"/>
+  <path d="M128 399h256v25H128z" fill="#8069c4"/>
+  <path d="M178 424h156" stroke="#e9e2ff" stroke-width="8" stroke-linecap="round" opacity=".85"/>
 </svg>

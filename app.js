@@ -394,4 +394,4 @@ timerModeEl.addEventListener('change',startRoundTimer);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&active&&audioContext?.state==='suspended')audioContext.resume().catch(()=>setStatus('Audio processing paused. Tap Start to resume.','bad'));
 });
-if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}
+if('serviceWorker' in navigator && location.protocol!=='file:' && location.hostname!=='localhost'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}))}

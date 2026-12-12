@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon.svg?v=5" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon.svg?v=5">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=47">
+  <link rel="stylesheet" href="./style.css?v=48">
 </head>
 <body>
   <main class="app">
@@ -26,13 +26,9 @@
       <label>Practice mode<select id="trainingMode"><option value="square">Individual squares</option><option value="sequence">Random sequences</option><option value="challenge">60-second challenge</option><option value="pair">Square-to-square</option><option value="memory">Memory challenge</option><option value="piece">Piece movement</option></select></label>
       <label>Voice practice<select id="trainingDirection"><option value="visual">I name the highlighted square</option><option value="speak">Computer says, I repeat</option></select></label>
       <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
-      <label>Computer voice<select id="voiceSelect"><option value="">Default voice</option></select></label>
+      <label>Computer voice<select id="voiceSelect"><option value="">Default voice</option></select></label><label>Time limit per square<select id="timerMode"><option value="10">10 sec</option><option value="5">5 sec</option><option value="3">3 sec</option><option value="0">No timer</option></select></label>
       </section>
-      <div class="sidebar-tools"><div class="sidebar-section-title">BOARD</div><div class="board-tools">
-        <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↕</button>
-        <button class="icon-button" id="coordinatesBtn" type="button" aria-label="Hide board coordinates" title="Hide coordinates" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-        <label class="sr-only" for="timerMode">Time limit per square</label><select id="timerMode"><option value="10">10 sec</option><option value="5">5 sec</option><option value="3">3 sec</option><option value="0">No timer</option></select>
-      </div></div><p class="sidebar-note">Change practice and board settings here without leaving the board.</p>
+      <p class="sidebar-note">Choose your practice mode, voice and time limit here.</p>
     </aside>
     <section class="stats" aria-label="Session statistics">
       <div><span id="score">0</span><small>Correct</small></div>

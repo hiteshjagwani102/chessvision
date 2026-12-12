@@ -60,14 +60,18 @@ jobs:
           import io, re
           svg = Path('icons/icon.svg').read_bytes()
           image = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg, output_width=512, output_height=512))).convert('RGBA')
+          foreground_svg = Path('icons/icon-foreground.svg').read_bytes()
+          foreground = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=foreground_svg, output_width=512, output_height=512))).convert('RGBA')
           for size, name in [(192,'icon-192.png'),(512,'icon-512.png'),(192,'chessboard-rounded-192.png'),(512,'chessboard-rounded-512.png')]:
               image.resize((size,size),Image.Resampling.LANCZOS).save(Path('icons')/name)
           for density, size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
               folder=Path('android/app/src/main/res')/f'mipmap-{density}'
               folder.mkdir(parents=True,exist_ok=True)
               scaled=image.resize((size,size),Image.Resampling.LANCZOS)
-              for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
-                  scaled.save(folder/name)
+              scaled_foreground=foreground.resize((size,size),Image.Resampling.LANCZOS)
+              scaled.save(folder/'ic_launcher.png')
+              scaled.save(folder/'ic_launcher_round.png')
+              scaled_foreground.save(folder/'ic_launcher_foreground.png')
           res=Path('android/app/src/main/res')
           (res/'mipmap-anydpi-v26').mkdir(parents=True,exist_ok=True)
           adaptive='''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'''
@@ -75,7 +79,7 @@ jobs:
           (res/'mipmap-anydpi-v26/ic_launcher_round.xml').write_text(adaptive)
           values=res/'values'; values.mkdir(parents=True,exist_ok=True)
           colors=values/'ic_launcher_background.xml'
-          colors.write_text('''<resources><color name="ic_launcher_background">#E8E0FB</color></resources>''')
+          colors.write_text('''<resources><color name="ic_launcher_background">#080d17</color></resources>''')
           strings=values/'strings.xml'
           content=strings.read_text() if strings.exists() else '<resources></resources>'
           if re.search(r'<string name="app_name">.*?</string>',content):

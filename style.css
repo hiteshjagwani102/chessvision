@@ -1150,3 +1150,22 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 .board-stage .board{
   box-shadow:0 24px 60px #0008!important;
 }
+
+
+/* Keep the board's lower edge unmistakably pure white, with no grey shadow. */
+.board-stage > .board-bottom-border{
+  display:block!important;
+  height:14px!important;
+  flex:0 0 14px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  outline:0!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+}

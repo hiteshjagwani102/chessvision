@@ -151,6 +151,37 @@ jobs:
           }
           JAVA
 
+      - name: Add native Whisper Base engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+          mkdir -p android/app/src/main/cpp
+          cp native/android/CMakeLists.txt native/android/whisper-jni.cpp android/app/src/main/cpp/
+          cp native/android/NativeWhisperPlugin.java android/app/src/main/java/com/hiteshjagwani102/chessvision/
+          git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git android/app/src/main/cpp/whisper
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'externalNativeBuild' not in s:
+              s = re.sub(r'(android\\s*\\{)', r'''\\1
+              defaultConfig {
+                  ndk { abiFilters 'arm64-v8a' }
+                  externalNativeBuild { cmake { cppFlags '-std=c++17' } }
+              }
+              externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
+              ''', s, count=1)
+          p.write_text(s)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/java/com/hiteshjagwani102/chessvision/MainActivity.java')
+          s = p.read_text()
+          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);\\n        registerPlugin(NativeWhisperPlugin.class);')
+          p.write_text(s)
+          PY
+
       - name: Add microphone permission
         run: |
           python3 - <<'PY'

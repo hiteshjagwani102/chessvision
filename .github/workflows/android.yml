@@ -146,34 +146,187 @@ jobs:
           }
           JAVA
 
-      - name: Add native Whisper Base engine
+      - name: Add native Android on-device speech recognition
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build
-          mkdir -p android/app/src/main/cpp
-          cp native/android/CMakeLists.txt native/android/whisper-jni.cpp android/app/src/main/cpp/
-          cp native/android/NativeWhisperPlugin.java android/app/src/main/java/com/hiteshjagwani102/chessvision/
-          git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git android/app/src/main/cpp/whisper
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          if 'externalNativeBuild' not in s:
-              s = re.sub(r'(android\s*\{)', r'''\1
-              defaultConfig {
-                  ndk { abiFilters 'arm64-v8a' }
-                  externalNativeBuild { cmake { cppFlags '-std=c++17' } }
+          PACKAGE_DIR='android/app/src/main/java/com/hiteshjagwani102/chessvision'
+          cat > "$PACKAGE_DIR/NativeSpeechPlugin.java" <<'JAVA'
+          package com.hiteshjagwani102.chessvision;
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.speech.RecognitionListener;
+          import android.speech.RecognizerIntent;
+          import android.speech.SpeechRecognizer;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import java.util.ArrayList;
+          import java.util.Locale;
+
+          @CapacitorPlugin(name = "NativeSpeech", permissions = {
+              @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+          })
+          public class NativeSpeechPlugin extends Plugin {
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private volatile boolean active = false;
+              private SpeechRecognizer speechRecognizer;
+              private final Runnable restartTask = this::beginRecognition;
+
+              @PluginMethod
+              public void start(PluginCall call) {
+                  if (getPermissionState("microphone") != PermissionState.GRANTED) {
+                      requestPermissionForAlias("microphone", call, "permissionResult");
+                      return;
+                  }
+                  begin(call);
               }
-              externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
-              ''', s, count=1)
-          p.write_text(s)
-          PY
+
+              @PermissionCallback
+              private void permissionResult(PluginCall call) {
+                  if (getPermissionState("microphone") == PermissionState.GRANTED) begin(call);
+                  else call.reject("Microphone permission is required for voice practice.");
+              }
+
+              private void begin(PluginCall call) {
+                  if (Build.VERSION.SDK_INT < 31 ||
+                      !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
+                      call.reject("On-device speech recognition is unavailable. Update the Google speech service and install an English offline speech pack, then try again.");
+                      return;
+                  }
+                  if (active) { call.resolve(); return; }
+                  try {
+                      speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+                      speechRecognizer.setRecognitionListener(new Listener());
+                      active = true;
+                      beginRecognition();
+                      call.resolve();
+                      emitStatus("On-device English speech recognition is ready. Say a chess square.");
+                  } catch (Exception e) {
+                      active = false;
+                      releaseRecognizer();
+                      call.reject("Could not initialize on-device speech recognition: " + e.getMessage());
+                  }
+              }
+
+              private Intent recognitionIntent() {
+                  Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN");
+                  intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
+                  intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                  intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+                  intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                  return intent;
+              }
+
+              private void beginRecognition() {
+                  if (!active || speechRecognizer == null) return;
+                  handler.removeCallbacks(restartTask);
+                  try {
+                      speechRecognizer.startListening(recognitionIntent());
+                  } catch (Exception e) {
+                      emitStatus("Restarting the on-device microphone listener…");
+                      scheduleRestart(700);
+                  }
+              }
+
+              private void scheduleRestart(long delay) {
+                  if (active) {
+                      handler.removeCallbacks(restartTask);
+                      handler.postDelayed(restartTask, delay);
+                  }
+              }
+
+              private void emitStatus(String message) {
+                  JSObject data = new JSObject();
+                  data.put("message", message);
+                  notifyListeners("status", data);
+              }
+
+              private void emitError(String message) {
+                  JSObject data = new JSObject();
+                  data.put("message", message);
+                  notifyListeners("error", data);
+              }
+
+              private class Listener implements RecognitionListener {
+                  @Override public void onReadyForSpeech(Bundle params) {}
+                  @Override public void onBeginningOfSpeech() {}
+                  @Override public void onRmsChanged(float rmsdB) {}
+                  @Override public void onBufferReceived(byte[] buffer) {}
+                  @Override public void onEndOfSpeech() {}
+                  @Override public void onEvent(int eventType, Bundle params) {}
+
+                  @Override public void onResults(Bundle results) {
+                      ArrayList<String> matches = results == null ? null :
+                          results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                      if (matches != null && !matches.isEmpty()) {
+                          JSObject data = new JSObject();
+                          data.put("text", matches.get(0));
+                          notifyListeners("transcription", data);
+                      }
+                      scheduleRestart(180);
+                  }
+
+                  @Override public void onPartialResults(Bundle partialResults) {}
+
+                  @Override public void onError(int error) {
+                      if (!active) return;
+                      if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                          active = false;
+                          emitError("Microphone permission is missing. Allow microphone access and press Start again.");
+                          return;
+                      }
+                      if (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ||
+                          error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                          active = false;
+                          emitError("The English offline speech pack is unavailable. Install English (India) or English (US) for offline speech recognition.");
+                          return;
+                      }
+                      scheduleRestart(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 700 : 250);
+                  }
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  active = false;
+                  handler.removeCallbacksAndMessages(null);
+                  releaseRecognizer();
+                  call.resolve();
+              }
+
+              private void releaseRecognizer() {
+                  if (speechRecognizer != null) {
+                      try { speechRecognizer.cancel(); } catch (Exception ignored) {}
+                      try { speechRecognizer.destroy(); } catch (Exception ignored) {}
+                      speechRecognizer = null;
+                  }
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  active = false;
+                  handler.removeCallbacksAndMessages(null);
+                  releaseRecognizer();
+                  super.handleOnDestroy();
+              }
+          }
+          JAVA
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('android/app/src/main/java/com/hiteshjagwani102/chessvision/MainActivity.java')
+          p = Path('$PACKAGE_DIR/MainActivity.java')
           s = p.read_text()
-          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);' + chr(10) + '        registerPlugin(NativeWhisperPlugin.class);')
+          s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);' + chr(10) + '        registerPlugin(NativeSpeechPlugin.class);')
           p.write_text(s)
           PY
 

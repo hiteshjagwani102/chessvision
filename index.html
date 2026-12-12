@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#080d17">
   <meta name="description" content="Improve chessboard visualization, chess square recognition, chess coordinates and piece movement with interactive voice-based chess training.">
   <link rel="manifest" href="./manifest.webmanifest?v=2">
-  <link rel="icon" href="./icons/icon.svg?v=9" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/icon.svg?v=9">
+  <link rel="icon" href="./icons/icon.svg?v=10" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon.svg?v=10">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
   <link rel="stylesheet" href="./style.css?v=57">
 </head>
@@ -16,10 +16,15 @@
     <div class="intro-mark" aria-hidden="true">
       <svg viewBox="0 0 512 512" role="presentation">
         <rect width="512" height="512" rx="112" fill="#fff"/>
-        <g fill="#080808">
-          <path d="M139 105h48v47h45v-47h48v47h45v-47h48v85l-27 29v126l28 42v31H138v-31l28-42V219l-27-29z"/>
-          <path d="M120 425h272v35H120z"/>
+        <g fill="#111">
+          <rect x="116" y="116" width="112" height="112" rx="5"/>
+          <rect x="284" y="116" width="112" height="112" rx="5"/>
+          <rect x="116" y="284" width="112" height="112" rx="5"/>
+          <rect x="284" y="284" width="112" height="112" rx="5"/>
         </g>
+        <circle cx="256" cy="256" r="91" fill="#fff" stroke="#111" stroke-width="24"/>
+        <path d="M256 201v57l38 24" fill="none" stroke="#111" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M224 112h64M256 112V91" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
       </svg>    </div>
     <div class="intro-name">SquareMind <strong>Chess</strong></div>
     <div class="intro-tagline">SEE THE BOARD. THINK AHEAD.</div>

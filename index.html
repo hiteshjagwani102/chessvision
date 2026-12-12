@@ -25,6 +25,13 @@
       <div><span id="streak">0</span><small>Streak</small></div>
     </section>
 
+    <section class="training-options" aria-label="Training options">
+      <label>Practice mode<select id="trainingMode"><option value="square">Individual squares</option><option value="rank">Ranks</option><option value="file">Files</option><option value="sequence">Random sequences</option><option value="challenge">60-second challenge</option></select></label>
+      <label>Voice practice<select id="trainingDirection"><option value="visual">I name the highlighted square</option><option value="speak">Computer says, I repeat</option></select></label>
+      <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
+      <div class="challenge-clock" id="challengeValue" aria-live="off">60</div>
+    </section>
+
     <section class="board-wrap">
       <div class="board-tools">
         <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↕</button>

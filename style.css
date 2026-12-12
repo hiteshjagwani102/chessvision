@@ -231,3 +231,94 @@ body{height:100dvh;min-height:0;padding-top:env(safe-area-inset-top);padding-bot
   .timer-readout{height:26px;margin-bottom:8px}
   .controls .icon-button{height:40px;width:40px;min-width:40px}
 }
+
+
+/* True viewport-fit layout: reserve measured space for controls and let the board
+   use only the remaining height. Container units keep it square on short screens. */
+html,body{
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+body{
+  height:100dvh;
+  min-height:0;
+  padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+}
+.app{
+  width:min(100%,560px);
+  height:100%;
+  min-height:0;
+  margin:0 auto;
+  padding:8px 0;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:clamp(5px,1.1dvh,10px);
+  overflow:hidden;
+}
+.app-header,.stats,.status,.controls,footer{flex:0 0 auto}
+.app-header{min-height:0}
+.stats{gap:8px}
+.stats div{min-width:0}
+.board-wrap{
+  flex:1 1 0;
+  min-height:0;
+  width:100%;
+  max-width:none;
+  margin:0 auto;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  container-type:size;
+}
+.timer-readout{
+  flex:0 0 30px;
+  margin:0 0 5px;
+}
+.board-stage{
+  flex:1 1 0;
+  min-height:0;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  container-type:size;
+}
+.board-stage .board{
+  flex:0 0 auto;
+  width:min(100cqw,100cqh,520px);
+  max-width:100%;
+  max-height:100%;
+  height:auto;
+  aspect-ratio:1;
+}
+.controls{margin:0 auto}
+footer{display:none}
+.status{min-height:0;line-height:1.25;padding:0 4px}
+@media(max-height:700px){
+  .app{padding:5px 0;gap:6px}
+  .app-header h1{font-size:clamp(20px,5.8vw,25px);margin:1px 0}
+  .app-header .sub{font-size:10px}
+  .eyebrow{font-size:8px}
+  .stats{gap:6px}
+  .stats div{padding:5px 7px}
+  .stats span{font-size:19px}
+  .stats small{font-size:10px}
+  .controls .icon-button{width:42px;height:42px;min-width:42px}
+}
+@media(max-height:570px){
+  .app{gap:4px;padding:3px 0}
+  .app-header .sub{display:none}
+  .app-header h1{font-size:20px}
+  .stats div{padding:3px 6px}
+  .stats span{font-size:17px}
+  .stats small{font-size:9px}
+  .timer-readout{flex-basis:25px;height:25px;font-size:12px}
+  .controls .icon-button{width:38px;height:38px;min-width:38px}
+  .status{font-size:11px}
+}

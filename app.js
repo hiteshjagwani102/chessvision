@@ -19,9 +19,9 @@ const streakEl=document.getElementById('streak');
 const files='abcdefgh';
 const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
 const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
-const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
+const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
-const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap(rankNames=>fileNames.flatMap(fileName=>rankNames.map(rankName=>`${fileName} ${rankName}`))))])]);
+const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false;
 const modeLabels={square:'Individual squares',file:'Files',rank:'Ranks',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge'};
@@ -205,7 +205,7 @@ function showAnswerFeedback(correct,feedbackSquare=null){
 }
 function parseAnswer(raw,mode='square'){
   let s=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-  const map={alpha:'a',alfa:'a',ay:'a',aye:'a',eight:'8',ate:'8',bravo:'b',bee:'b',be:'b',charlie:'c',cee:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',ee:'e',foxtrot:'f',fox:'f',ef:'f',eff:'f',golf:'g',gee:'g',hotel:'h',haitch:'h',aitch:'h',one:'1',won:'1',first:'1',two:'2',to:'2',too:'2',second:'2',three:'3',tree:'3',third:'3',four:'4',for:'4',fourth:'4',five:'5',fifth:'5',six:'6',sixth:'6',seven:'7',seventh:'7',eight:'8',eighth:'8'};
+  const map={alpha:'a',alfa:'a',ay:'a',aye:'a',hey:'a',eh:'a',eight:'8',ate:'8',bravo:'b',bee:'b',be:'b',charlie:'c',cee:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',ee:'e',foxtrot:'f',fox:'f',ef:'f',eff:'f',golf:'g',gee:'g',hotel:'h',haitch:'h',aitch:'h',one:'1',won:'1',first:'1',two:'2',to:'2',too:'2',second:'2',three:'3',tree:'3',third:'3',four:'4',for:'4',fourth:'4',five:'5',fifth:'5',six:'6',sixth:'6',seven:'7',seventh:'7',eight:'8',eighth:'8'};
   const parts=s.split(' ').filter(Boolean).map(x=>map[x]||x);
   if(mode==='file'){const found=parts.find(x=>/^[a-h]$/.test(x));return found||''}
   if(mode==='rank'){const found=parts.find(x=>/^[1-8]$/.test(x));return found||''}

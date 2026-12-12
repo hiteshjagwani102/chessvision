@@ -80,7 +80,7 @@ function startRoundTimer(){
     }
   },100);
 }
-function chooseSquare(withMoveSound=false){
+function chooseSquare(){
   let next;
   do{next=files[Math.floor(Math.random()*8)]+(Math.floor(Math.random()*8)+1)}while(next===target);
   target=next;

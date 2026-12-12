@@ -966,7 +966,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
   right:0;
   bottom:0;
   height:6px;
-  background:#fff;
+  background:#fff!important;
   z-index:8;
   pointer-events:none;
 }

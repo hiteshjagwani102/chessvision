@@ -591,9 +591,11 @@ button:focus-visible,select:focus-visible,.training-options select:focus-visible
 .countdown-caption{color:#eee6ff}
 .timer-readout.challenge-active{border-color:#7956d8;color:#49356f;box-shadow:0 0 0 2px #7956d822}
 .piece-token{
- width:100%;height:100%;font-size:clamp(19px,5vw,35px);
- color:#34234f;text-shadow:0 1px 1px #fff;cursor:grab;
- pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+ display:flex;align-items:center;justify-content:center;
+ width:100%;height:100%;font-size:clamp(28px,8vw,44px);
+ line-height:1;font-weight:900;-webkit-text-stroke:1px currentColor;
+ color:#34234f;text-shadow:.45px 0 currentColor,-.45px 0 currentColor,0 .45px currentColor,0 -.45px currentColor,0 1px 1px #fff;
+ cursor:grab;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
 }
 .piece-token:active{cursor:grabbing}
 .piece-token.selected{filter:drop-shadow(0 0 4px #6e48d9);transform:scale(1.12)}

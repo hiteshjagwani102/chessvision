@@ -275,6 +275,31 @@ async function startListening(){
    setStatus(error?.message||'Could not start on-device speech recognition. Check that an offline English speech pack is installed.','bad');
  }
 }
+function setupThemedSelect(select){
+ if(!select||select.dataset.themedSelect==='true')return;
+ select.dataset.themedSelect='true';
+ const wrap=document.createElement('div');wrap.className='themed-select';
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='themed-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+ const label=document.createElement('span');const chevron=document.createElement('span');chevron.className='themed-select-chevron';chevron.setAttribute('aria-hidden','true');chevron.textContent='⌄';trigger.append(label,chevron);
+ const menu=document.createElement('div');menu.className='themed-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
+ wrap.append(trigger,menu);select.parentNode.insertBefore(wrap,select);select.classList.add('native-select-source');
+ const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');wrap.classList.remove('is-open')};
+ const refresh=()=>{
+  const selected=select.options[select.selectedIndex];label.textContent=selected?.textContent||'Select';trigger.disabled=select.disabled;menu.replaceChildren();
+  Array.from(select.options).forEach(option=>{
+   const item=document.createElement('button');item.type='button';item.className='themed-select-option';item.textContent=option.textContent;item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===select.value));item.disabled=option.disabled;
+   item.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));refresh();close()});menu.appendChild(item);
+  });
+ };
+ trigger.addEventListener('click',()=>{if(trigger.disabled)return;const opening=menu.hidden;document.querySelectorAll('.themed-select-menu').forEach(el=>{el.hidden=true;el.parentElement?.classList.remove('is-open');el.parentElement?.querySelector('.themed-select-trigger')?.setAttribute('aria-expanded','false')});menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));wrap.classList.toggle('is-open',opening)});
+ select.addEventListener('change',refresh);
+ document.addEventListener('click',event=>{if(!wrap.contains(event.target))close()});
+ trigger.addEventListener('keydown',event=>{if(event.key==='Escape')close();if(event.key==='ArrowDown'||event.key==='Enter'||event.key===' '){event.preventDefault();trigger.click();menu.querySelector('.themed-select-option:not(:disabled)')?.focus()}});
+ menu.addEventListener('keydown',event=>{const items=[...menu.querySelectorAll('.themed-select-option:not(:disabled)')];const index=items.indexOf(document.activeElement);if(event.key==='Escape'){close();trigger.focus()}else if(event.key==='ArrowDown'){event.preventDefault();items[Math.min(index+1,items.length-1)]?.focus()}else if(event.key==='ArrowUp'){event.preventDefault();items[Math.max(index-1,0)]?.focus()}});
+ new MutationObserver(refresh).observe(select,{childList:true,subtree:true,attributes:true});
+ refresh();
+}
+document.querySelectorAll('.training-options select,#timerMode,#voiceSelect').forEach(setupThemedSelect);
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape')setSettingsOpen(false)});
 buildBoard();updateModeUI();

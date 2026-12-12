@@ -160,6 +160,21 @@ function attemptPieceMove(squareEl){
   window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),600);
  }
 }
+const STAUNTON_PATHS={
+ Queen:'M18 82H82V89H18Z M24 78L29 45L42 61L50 24L58 61L71 45L76 78Z M20 39L15 24L26 29L32 17L40 29L50 10L60 29L68 17L74 29L85 24L80 39L70 35L50 43L30 35Z',
+ Rook:'M18 82H82V89H18Z M24 78L29 34H71L76 78Z M24 34V17H34V25H43V17H57V25H66V17H76V34Z',
+ Bishop:'M18 82H82V89H18Z M25 78L31 61L38 51Q24 31 39 17Q50 7 61 17Q76 31 62 51L69 61L75 78Z M42 20L58 47 M40 53Q50 60 60 53',
+ Knight:'M18 82H82V89H18Z M25 78L30 61L25 48L31 31L47 15L69 22L78 43L66 40L59 51L71 78Z M47 15L43 35L58 32L69 22Z M45 27L49 27',
+ King:'M18 82H82V89H18Z M25 78L30 60L39 51L35 39L44 29L56 29L65 39L61 51L70 60L75 78Z M50 8V29 M39 18H61',
+ Pawn:'M18 82H82V89H18Z M27 78L32 61L42 53L39 44Q30 35 36 24Q42 12 50 12Q58 12 64 24Q70 35 61 44L58 53L68 61L73 78Z'
+};
+function renderStauntonPiece(type){
+ const d=STAUNTON_PATHS[type]||STAUNTON_PATHS.Pawn;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','staunton-piece');svg.setAttribute('aria-hidden','true');
+ svg.innerHTML='<defs><linearGradient id="pieceShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="currentColor"/><stop offset="1" stop-color="#777"/></linearGradient></defs><path d="'+d+'" fill="currentColor" stroke="var(--piece-outline)" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 81H77M31 73H69" fill="none" stroke="var(--piece-detail)" stroke-width="2.2" stroke-linecap="round"/>';
+ return svg;
+}
 function startPieceChallenge(){
  boardEl.querySelectorAll('.piece-token').forEach(el=>el.remove());
  boardEl.querySelectorAll('.piece-destination,.piece-drop-hover').forEach(el=>el.classList.remove('piece-destination','piece-drop-hover'));
@@ -167,7 +182,7 @@ function startPieceChallenge(){
  const piece=PIECES[Math.floor(Math.random()*PIECES.length)];let from,moves=[];
  do{from=randomSquare();moves=pieceMoves(piece.name,from)}while(!moves.length);
  pieceType=piece.name;pieceSource=from;pieceLegalMoves=moves;target=moves[Math.floor(Math.random()*moves.length)];
- const token=document.createElement('span');token.className='piece-token';token.textContent=piece.glyph;token.setAttribute('aria-label',piece.name);token.setAttribute('role','button');token.setAttribute('tabindex','0');token.title='Tap to select, or drag to the announced square';
+ const token=document.createElement('span');token.className='piece-token';token.appendChild(renderStauntonPiece(piece.name));token.setAttribute('aria-label',piece.name);token.setAttribute('role','button');token.setAttribute('tabindex','0');token.title='Tap to select, or drag to the announced square';
  token.addEventListener('pointerdown',event=>{
   if(!active||paused||answerFeedbackActive)return;
   pieceDragging=true;pieceMoved=false;piecePointerX=event.clientX;piecePointerY=event.clientY;

@@ -1,4 +1,4 @@
-const CACHE='chess-square-trainer-v24';
+const CACHE='chess-square-trainer-v25';
 const FILES=['./','./index.html','./style.css?v=34','./app.js?v=35','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

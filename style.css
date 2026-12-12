@@ -102,3 +102,78 @@ footer{text-align:center;color:#64758c;font-size:11px;line-height:1.4;margin:0 8
   .board-tools .icon-button{width:40px;min-width:40px;flex-basis:40px}
   .board-tools select{padding:10px 8px;font-size:13px}
 }
+
+
+/* Flat board edges and a cleaner, squared-off toolbar. */
+.board{
+  border:0;
+  border-radius:0;
+  box-shadow:0 18px 48px #0007;
+}
+.board-tools{
+  display:grid;
+  grid-template-columns:44px 44px minmax(92px,1fr) auto;
+  align-items:stretch;
+  gap:0;
+  margin-bottom:10px;
+  background:#111d2e;
+  border:1px solid #30415a;
+  border-radius:0;
+  overflow:hidden;
+}
+.board-tools .icon-button,
+.board-tools select,
+.board-tools .timer{
+  height:44px;
+  min-width:0;
+  width:100%;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#edf3fb;
+  box-shadow:none;
+}
+.board-tools .icon-button{
+  border-right:1px solid #30415a;
+  font-size:20px;
+}
+.board-tools select{
+  padding:0 12px;
+  border-right:1px solid #30415a;
+  font-size:13px;
+  font-weight:700;
+  appearance:auto;
+}
+.board-tools .timer{
+  padding:0 13px;
+  min-width:64px;
+  gap:4px;
+  background:#192940;
+  font-size:16px;
+}
+.board-tools .icon-button:hover:not(:disabled),
+.board-tools select:hover{
+  background:#22344d;
+  box-shadow:none;
+  filter:none;
+}
+.board-tools .icon-button:active:not(:disabled){transform:none;background:#2a405d}
+.board-tools .icon-button:focus-visible,
+.board-tools select:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+button,.controls,.controls .icon-button,.primary,.quiet,.stats div{
+  border-radius:0;
+}
+.controls{
+  border-radius:0;
+  border:0;
+  background:transparent;
+  padding:0;
+  gap:8px;
+}
+.controls .icon-button{
+  border-radius:0;
+}
+@media(max-width:380px){
+  .board-tools{grid-template-columns:40px 40px minmax(78px,1fr) auto}
+  .board-tools .timer{min-width:56px;padding:0 9px}
+}

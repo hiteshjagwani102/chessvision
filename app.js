@@ -11,7 +11,7 @@ const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
 const files='abcdefgh';
 const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
-const MODEL_DOWNLOAD_URL='https://cdn.jsdelivr.net/gh/ccoreilly/vosk-browser@a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/'+MODEL_FILE;
+const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
 let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, muteNode=null, modelLoadPromise=null;
 
 function buildBoard(){

@@ -128,7 +128,7 @@ function announceText(text){
 }
 function announceMove(){announceText(pieceNotation())}
 function pieceStatus(){setStatus('')}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentMode()==='square')announceText(`${target[0].toUpperCase()}${target[1]}`);if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')announceText(`${target[0].toUpperCase()}${target[1]}`);say(spoken)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';

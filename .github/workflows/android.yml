@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'sw.js'
       - 'index.html'
       - 'style.css'
       - 'vendor/**'

@@ -1,6 +1,6 @@
 {
   "appId": "com.hiteshjagwani102.chessvision",
-  "appName": "Square Trainer",
+  "appName": "SquareMind Chess",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {

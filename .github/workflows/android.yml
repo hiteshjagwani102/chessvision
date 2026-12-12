@@ -59,6 +59,8 @@ jobs:
 
           import android.speech.tts.TextToSpeech;
           import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import java.util.Set;
           import java.util.Locale;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
@@ -70,6 +72,7 @@ jobs:
           public class NativeTTSPlugin extends Plugin {
               private TextToSpeech tts;
               private boolean ready = false;
+              private String selectedVoiceName = "";
 
               @Override
               public void load() {
@@ -105,6 +108,11 @@ jobs:
                       languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
                       tts.setLanguage(Locale.US);
                   }
+                  if (!selectedVoiceName.isEmpty()) {
+                      for (Voice voice : tts.getVoices()) {
+                          if (voice.getName().equals(selectedVoiceName)) { tts.setVoice(voice); break; }
+                      }
+                  }
                   tts.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
                   int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chessvision-" + System.nanoTime());
                   if (result == TextToSpeech.ERROR) {
@@ -114,6 +122,44 @@ jobs:
                       response.put("started", true);
                       call.resolve(response);
                   }
+              }
+
+              @PluginMethod
+              public void getVoices(PluginCall call) {
+                  if (!ready || tts == null) { call.reject("Android text-to-speech is still initializing."); return; }
+                  org.json.JSONArray voices = new org.json.JSONArray();
+                  if (tts.getVoices() != null) {
+                      for (Voice voice : tts.getVoices()) {
+                          if (!voice.getLocale().getLanguage().equals("en")) continue;
+                          JSObject item = new JSObject();
+                          item.put("name", voice.getName());
+                          item.put("locale", voice.getLocale().toLanguageTag());
+                          item.put("quality", voice.getQuality());
+                          Set<String> features = voice.getFeatures();
+                          item.put("male", features != null && features.contains("gender=male"));
+                          item.put("networkRequired", voice.isNetworkConnectionRequired());
+                          voices.put(item);
+                      }
+                  }
+                  JSObject response = new JSObject();
+                  response.put("voices", voices);
+                  call.resolve(response);
+              }
+
+              @PluginMethod
+              public void setVoice(PluginCall call) {
+                  String name = call.getString("name", "");
+                  if (!ready || tts == null) { call.reject("Android text-to-speech is not ready."); return; }
+                  if (name == null || name.isEmpty()) { selectedVoiceName = ""; call.resolve(); return; }
+                  for (Voice voice : tts.getVoices()) {
+                      if (voice.getName().equals(name)) {
+                          tts.setVoice(voice);
+                          selectedVoiceName = name;
+                          call.resolve();
+                          return;
+                      }
+                  }
+                  call.reject("That Android voice is not installed.");
               }
 
               @PluginMethod

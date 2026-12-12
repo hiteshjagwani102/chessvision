@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Chess Square Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=21">
+  <link rel="stylesheet" href="./style.css?v=22">
 </head>
 <body>
   <main class="app">
@@ -23,6 +23,13 @@
       <div><span id="score">0</span><small>Correct</small></div>
       <div><span id="accuracy">—</span><small>Accuracy</small></div>
       <div><span id="streak">0</span><small>Streak</small></div>
+    </section>
+
+    <section class="training-options" aria-label="Training options">
+      <label>Practice mode<select id="trainingMode"><option value="square">Individual squares</option><option value="rank">Ranks</option><option value="file">Files</option><option value="sequence">Random sequences</option><option value="challenge">60-second challenge</option></select></label>
+      <label>Voice practice<select id="trainingDirection"><option value="visual">I name the highlighted square</option><option value="speak">Computer says, I repeat</option></select></label>
+      <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
+      <div class="challenge-clock" id="challengeValue" aria-live="off">60</div>
     </section>
 
     <section class="board-wrap">
@@ -53,6 +60,6 @@
     <footer>Voice recognition runs on this device. The first download is about 38 MB.</footer>
   </main>
   <script src="./vendor/vosk.js?v=14"></script>
-  <script src="./app.js?v=22"></script>
+  <script src="./app.js?v=23"></script>
 </body>
 </html>

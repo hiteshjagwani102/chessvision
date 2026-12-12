@@ -1,5 +1,5 @@
-const CACHE='squaremind-chess-v31';
-const FILES=['./','./index.html','./style.css?v=39','./app.js?v=38','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='squaremind-chess-v32';
+const FILES=['./','./index.html','./style.css?v=40','./app.js?v=39','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const keys=await caches.keys();

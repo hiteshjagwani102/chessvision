@@ -30,7 +30,7 @@ const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['f
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 let sessionStartedAt=0, sessionSaved=true;
-let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false;
+let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false;
 const modeLabels={square:'Individual squares',file:'Files',rank:'Ranks',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge'};
 const modeDescriptions={square:'Name the highlighted square.',file:'Name the highlighted file (A–H).',rank:'Name the highlighted rank (1–8).',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.'};
 function currentMode(){return modeEl?.value||'square'}
@@ -97,7 +97,7 @@ function say(text){
 }
 function stopChallenge(){if(challengeTimer){clearInterval(challengeTimer);challengeTimer=null}challengeValueEl?.classList.remove('active')}
 function startChallenge(){
- stopChallenge();challengeEndsAt=Date.now()+challengeSeconds*1000;renderTimer(challengeSeconds,true);
+ stopChallenge();challengePausedSeconds=challengeSeconds;challengeEndsAt=Date.now()+challengePausedSeconds*1000;renderTimer(challengePausedSeconds,true);
  challengeTimer=setInterval(()=>{
   const left=Math.max(0,Math.ceil((challengeEndsAt-Date.now())/1000));renderTimer(left,true);
   if(!left){
@@ -161,7 +161,7 @@ function renderTimer(seconds,force=false){
 }
 function startRoundTimer(){
   if(roundTimer){clearInterval(roundTimer);roundTimer=null}
-  if(currentMode()==='challenge'){renderTimer(0);return}
+  if(currentMode()==='challenge'){renderTimer(Math.max(0,Math.ceil((challengeEndsAt-Date.now())/1000)),true);return}
   const duration=Number(timerModeEl.value);
   renderTimer(duration);
   if(!active||!listening||!duration)return;
@@ -337,7 +337,7 @@ function start(){
 function pauseTraining(){
  if(!active||paused)return;
  paused=true;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
- countdownOverlay.hidden=true;stopChallenge();if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+ countdownOverlay.hidden=true;if(currentMode()==='challenge'&&challengeTimer)challengePausedSeconds=Math.max(1,Math.ceil((challengeEndsAt-Date.now())/1000));stopChallenge();if(roundTimer){clearInterval(roundTimer);roundTimer=null}
  disconnectMicrophone();listening=false;recognitionStarting=false;
  window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
  setStatus('Paused. Press Resume when you are ready.');updateRunControls();
@@ -346,6 +346,7 @@ function resumeTraining(){
  if(!active||!paused)return;
  paused=false;enableMoveSound();setStatus('Get ready…');
  runCountdown(()=>{
+  if(currentMode()==='challenge')startChallenge();
   if(currentDirection()==='visual'&&!['pair','memory'].includes(currentMode()))void startListening();
   else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else promptTarget();updateRunControls()}
  });updateRunControls();

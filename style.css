@@ -911,3 +911,47 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 @media(prefers-reduced-motion:reduce){
  .move-announcement{transition:none}
 }
+
+
+/* Compact top bar and quick board controls on the main screen. */
+.app-header{
+  align-items:center!important;
+  gap:6px!important;
+  margin:0 0 2px!important;
+  min-height:34px!important;
+}
+.app-header .eyebrow{font-size:8px!important;letter-spacing:.16em!important;margin-bottom:1px!important}
+.app-header h1{
+  font-size:clamp(17px,4.7vw,21px)!important;
+  line-height:1.05!important;
+  letter-spacing:-.035em!important;
+  margin:0!important;
+}
+.app-header .sub{display:none!important}
+.header-actions{gap:3px!important;flex:0 0 auto!important}
+.header-actions .board-quick-action,
+.header-actions .progress-button,
+.header-actions .menu-button{
+  width:34px!important;height:34px!important;min-width:34px!important;
+  padding:0!important;border:0!important;border-radius:9px!important;
+  background:transparent!important;color:#dce6f2!important;
+  box-shadow:none!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+}
+.header-actions .board-quick-action svg{
+  width:19px;height:19px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.header-actions .board-quick-action[aria-pressed="false"]{color:#8496ad!important}
+.header-actions .progress-button{font-size:17px!important}
+.header-actions .menu-button{font-size:18px!important}
+.header-actions button:hover:not(:disabled){background:#1b2b42!important;box-shadow:none!important}
+.header-actions button:active:not(:disabled){transform:scale(.92)!important}
+.sidebar-tools{display:none!important}
+@media(max-height:760px){
+ .app-header{min-height:32px!important;margin-bottom:0!important}
+ .app-header h1{font-size:18px!important}
+ .header-actions .board-quick-action,
+ .header-actions .progress-button,
+ .header-actions .menu-button{width:32px!important;height:32px!important;min-width:32px!important}
+}

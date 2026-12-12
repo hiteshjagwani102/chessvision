@@ -208,3 +208,26 @@ button,.controls,.controls .icon-button,.primary,.quiet,.stats div{
   height:10px;
   background:#fff;
 }
+
+
+/* Android app viewport: keep the full training screen visible without page scrolling. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;min-height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.app{height:100%;min-height:0;overflow:hidden;justify-content:center;gap:clamp(7px,1.5vh,14px);padding:10px 0}
+.board-wrap{flex:0 1 auto;min-height:0;padding-bottom:14px}
+.timer-readout{margin:0 auto 12px}
+.board.white-bottom{margin-bottom:0}
+@media(max-height:760px){
+  .app{height:100%;min-height:0;justify-content:center;gap:7px;padding:8px 0}
+  .board-wrap{width:min(100%,calc(100dvh - 330px),500px);padding-bottom:14px}
+  .timer-readout{margin:0 auto 12px}
+  footer{display:none}
+}
+@media(max-height:620px){
+  .app{gap:5px;padding:4px 0}
+  .app-header h1{font-size:22px}
+  .stats div{padding:3px 7px}
+  .board-wrap{width:min(100%,calc(100dvh - 280px))}
+  .timer-readout{height:26px;margin-bottom:8px}
+  .controls .icon-button{height:40px;width:40px;min-width:40px}
+}

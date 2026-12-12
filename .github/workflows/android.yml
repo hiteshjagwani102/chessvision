@@ -32,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -43,13 +42,11 @@ jobs:
       - name: Download the offline Vosk speech model
         run: |
           mkdir -p models
-          curl --fail --location --retry 3 \\
-            'https://raw.githubusercontent.com/ccoreilly/vosk-browser/a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/vosk-model-small-en-in-0.4.tar.gz' \\
-            --output models/vosk-model-small-en-in-0.4.tar.gz
+          curl --fail --location --retry 3 'https://raw.githubusercontent.com/ccoreilly/vosk-browser/a4b0d0fe60359e5ea9800f810f6b6f6c1d2b03c6/models/vosk-model-small-en-in-0.4.tar.gz' --output models/vosk-model-small-en-in-0.4.tar.gz
           echo '9baa24e2049fba77164fdf01a538b59d49102efbf980d240431b8c4a91f1cc8d  models/vosk-model-small-en-in-0.4.tar.gz' | sha256sum --check
 
       - name: Install Capacitor
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Prepare app assets
         run: npm run build:web

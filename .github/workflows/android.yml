@@ -324,7 +324,7 @@ jobs:
           JAVA
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('$PACKAGE_DIR/MainActivity.java')
+          p = Path('android/app/src/main/java/com/hiteshjagwani102/chessvision/MainActivity.java')
           s = p.read_text()
           s = s.replace('registerPlugin(NativeTTSPlugin.class);', 'registerPlugin(NativeTTSPlugin.class);' + chr(10) + '        registerPlugin(NativeSpeechPlugin.class);')
           p.write_text(s)

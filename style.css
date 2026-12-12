@@ -201,6 +201,7 @@ button,.controls,.controls .icon-button,.primary,.quiet,.stats div{
 
 /* Keep the white orientation marker outside the board squares and coordinates. */
 .board.white-bottom{overflow:visible}
+.board.white-bottom{margin-bottom:12px}
 .board.white-bottom:before{display:none}
 .board.white-bottom:after{
   bottom:-10px;

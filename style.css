@@ -1045,3 +1045,40 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  .intro-splash{animation:intro-exit .2s ease-out .35s forwards}
  .intro-mark,.intro-cell,.intro-knight,.intro-name,.intro-tagline{animation:none;opacity:1;transform:none}
 }
+
+
+/* The orientation marker is a separate strip below the board, never over coordinates. */
+.board.white-bottom:before,.board.white-bottom:after,
+.board.black-bottom:before,.board.black-bottom:after{display:none!important}
+.board.white-bottom,.board.black-bottom{margin-bottom:0!important;overflow:hidden}
+.board-bottom-border{
+  display:block;
+  width:100%;
+  height:14px;
+  margin:8px auto 0;
+  background:#fff;
+  flex:0 0 14px;
+  box-shadow:0 3px 14px #0005;
+}
+.board-stage{position:relative}
+.board-wrap{padding-bottom:0!important}
+@media(max-height:760px){.board-bottom-border{height:14px;margin-top:7px;flex-basis:14px}}
+/* Subtle board reveal while a new training session initializes. */
+.board.game-initializing .square{
+  animation:game-square-arrive .52s cubic-bezier(.2,.75,.25,1) both;
+  animation-delay:calc(var(--square-order,0) * 8ms);
+}
+.board.game-initializing .square:nth-child(8n+1){--square-order:0}
+.board.game-initializing .square:nth-child(8n+2){--square-order:1}
+.board.game-initializing .square:nth-child(8n+3){--square-order:2}
+.board.game-initializing .square:nth-child(8n+4){--square-order:3}
+.board.game-initializing .square:nth-child(8n+5){--square-order:4}
+.board.game-initializing .square:nth-child(8n+6){--square-order:5}
+.board.game-initializing .square:nth-child(8n+7){--square-order:6}
+.board.game-initializing .square:nth-child(8n){--square-order:7}
+.board.game-initializing{box-shadow:0 18px 48px #0007,0 0 0 2px #d9f36a55}
+@keyframes game-square-arrive{
+  0%{opacity:.55;transform:scale(.94);filter:brightness(1.22)}
+  100%{opacity:1;transform:scale(1);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){.board.game-initializing .square{animation:none}.board.game-initializing{box-shadow:0 18px 48px #0007}}

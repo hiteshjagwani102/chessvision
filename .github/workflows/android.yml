@@ -159,9 +159,9 @@ jobs:
           marker = 'dependencies {'
           if marker not in s:
               raise SystemExit('Could not find Android dependencies block')
-          deps = "    implementation 'com.alphacephei:vosk-android:0.3.47@aar'\\n    implementation 'net.java.dev.jna:jna:5.13.0@aar'\\n"
+          deps = "    implementation 'com.alphacephei:vosk-android:0.3.47@aar'\n    implementation 'net.java.dev.jna:jna:5.13.0@aar'\n"
           if 'vosk-android' not in s:
-              s = s.replace(marker, marker + '\\n' + deps, 1)
+              s = s.replace(marker, marker + '\n' + deps, 1)
           p.write_text(s)
           PY
 
@@ -225,10 +225,10 @@ jobs:
                   pendingCall = call;
                   emitStatus("Loading the offline Vosk speech model…");
                   StorageService.unpack(getContext(), "model", "model",
-                      (path) -> {
+                      (loadedModel) -> {
                           loading = false;
                           try {
-                              model = new Model(path);
+                              model = loadedModel;
                               startRecognition(pendingCall);
                           } catch (Exception e) {
                               PluginCall waiting = pendingCall;
@@ -285,15 +285,12 @@ jobs:
                               }
                           }
                           @Override public void onResult(String hypothesis) { emitTranscription(hypothesis); }
-                          @Override public void onFinalResult(String hypothesis) { emitTranscription(hypothesis); }
+                          @Override public void onFinalResult(String hypothesis) {}
                           @Override public void onError(Exception exception) {
                               if (active) emitError("Vosk microphone error: " + exception.getMessage());
                           }
                           @Override public void onTimeout() {
-                              if (active && speechService != null) {
-                                  try { speechService.startListening(this); }
-                                  catch (Exception e) { emitError("Vosk could not restart listening: " + e.getMessage()); }
-                              }
+                              
                           }
                       });
                       active = true;
@@ -339,7 +336,8 @@ jobs:
               public void stop(PluginCall call) {
                   active = false;
                   if (speechService != null) {
-                      speechService.stop();
+                      speechService.cancel();
+                      speechService.shutdown();
                       speechService = null;
                   }
                   if (recognizer != null) {
@@ -352,7 +350,7 @@ jobs:
               @Override
               protected void handleOnDestroy() {
                   active = false;
-                  if (speechService != null) { speechService.stop(); speechService = null; }
+                  if (speechService != null) { speechService.cancel(); speechService.shutdown(); speechService = null; }
                   if (recognizer != null) { recognizer.close(); recognizer = null; }
                   if (model != null) { model.close(); model = null; }
                   super.handleOnDestroy();

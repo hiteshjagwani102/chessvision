@@ -355,7 +355,7 @@ function checkAnswer(raw){
     if(restartSpeech){disconnectMicrophone();listening=false;recognitionStarting=false;restartListeningAfterFeedback=true;}
     if(mode==='sequence'){
       score++;streak++;sequenceIndex++;updateStats();playAnswerSound(true);nextSequenceItem();
-      if(restartSpeech)window.setTimeout(()=>{if(active&&!paused)void startListening()},600);
+      if(restartSpeech){restartListeningAfterFeedback=false;window.setTimeout(()=>{if(active&&!paused)void startListening()},600);}
       return;
     }
     score++;streak++;updateStats();showAnswerFeedback(true);

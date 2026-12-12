@@ -12,7 +12,7 @@ const streakEl=document.getElementById('streak');
 const files='abcdefgh';
 const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
 const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
-let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, muteNode=null, modelLoadPromise=null;
+let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -94,7 +94,7 @@ function updateStats(){
 function checkAnswer(raw){
   if(!active||!target)return;
   const value=normalize(raw);
-  if(!value){setStatus('Say the square name.','bad');return}
+  if(!value){setStatus('Voice detected. Say the file letter, then the rank number.','bad');return}
   attempts++;
   if(value===target){
     score++;streak++;updateStats();setStatus('Correct. Next square.','good');chooseSquare(true);
@@ -104,7 +104,7 @@ function checkAnswer(raw){
 }
 function normalize(raw){
   let s=String(raw||'').toLowerCase().trim().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');
-  const map={alpha:'a',bravo:'b',charlie:'c',delta:'d',echo:'e',foxtrot:'f',golf:'g',hotel:'h',one:'1',won:'1',two:'2',to:'2',too:'2',three:'3',tree:'3',four:'4',for:'4',five:'5',six:'6',seven:'7',eight:'8'};
+  const map={alpha:'a',ay:'a',aye:'a',bravo:'b',bee:'b',be:'b',charlie:'c',cee:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',ee:'e',foxtrot:'f',ef:'f',eff:'f',golf:'g',gee:'g',hotel:'h',aitch:'h',one:'1',won:'1',two:'2',to:'2',too:'2',three:'3',tree:'3',four:'4',for:'4',five:'5',six:'6',seven:'7',eight:'8',ate:'8'};
   const parts=s.split(' ').filter(Boolean).map(x=>map[x]||x);
   s=parts.join('');
   const match=s.match(/[a-h][1-8]/);
@@ -130,9 +130,13 @@ async function loadRecognizer(){
    });
    recognizer=new model.KaldiRecognizer(audioContext.sampleRate);
    recognizer.on('partialresult',message=>{
-     if(!finalizingAnswer&&normalize(message.result.partial)===target){
+     const partial=String(message.result.partial||'').trim();
+     if(!partial)return;
+     if(!finalizingAnswer&&normalize(partial)===target){
        finalizingAnswer=true;
        recognizer.retrieveFinalResult();
+     }else if(statusEl.textContent!=='Voice picked up. Say the file letter and rank number.'){
+       setStatus('Voice picked up. Say the file letter and rank number.');
      }
    });
    recognizer.on('result',message=>{
@@ -156,20 +160,26 @@ function connectMicrophone(){
  if(audioSource)return;
  audioSource=audioContext.createMediaStreamSource(mediaStream);
  recognizerNode=audioContext.createScriptProcessor(4096,1,1);
- muteNode=audioContext.createGain();
- muteNode.gain.value=0;
  recognizerNode.onaudioprocess=event=>{
+   const output=event.outputBuffer;
+   for(let channel=0;channel<output.numberOfChannels;channel++)output.getChannelData(channel).fill(0);
    try{recognizer.acceptWaveform(event.inputBuffer)}catch(error){
      console.error('On-device speech recognition failed.',error);
      listening=false;recognitionStarting=false;active=false;
      if(roundTimer){clearInterval(roundTimer);roundTimer=null}
      disconnectMicrophone();
      setStatus('Speech recognition failed. Press Start to try again.','bad');
+     return;
+   }
+   const input=event.inputBuffer.getChannelData(0);
+   let peak=0;
+   for(let i=0;i<input.length;i+=8)peak=Math.max(peak,Math.abs(input[i]));
+   if(peak>0.008&&active&&statusEl.textContent==='Listening on this device. Say the highlighted square.'){
+     setStatus('Microphone is picking up audio. Say the highlighted square.');
    }
  };
  audioSource.connect(recognizerNode);
- recognizerNode.connect(muteNode);
- muteNode.connect(audioContext.destination);
+ recognizerNode.connect(audioContext.destination);
  mediaStream.getAudioTracks().forEach(track=>{
    track.onended=()=>{
      listening=false;recognitionStarting=false;active=false;
@@ -182,7 +192,6 @@ function connectMicrophone(){
 function disconnectMicrophone(){
  if(recognizerNode){recognizerNode.onaudioprocess=null;recognizerNode.disconnect();recognizerNode=null}
  if(audioSource){audioSource.disconnect();audioSource=null}
- if(muteNode){muteNode.disconnect();muteNode=null}
  if(mediaStream){
    mediaStream.getTracks().forEach(track=>{track.onended=null;track.stop()});
    mediaStream=null;

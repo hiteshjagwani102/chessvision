@@ -334,7 +334,7 @@ settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?
 buildBoard();updateModeUI();
 startBtn.addEventListener('click',start);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare()}});
-modeEl?.addEventListener('change',()=>{updateModeUI();if(active){if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else chooseSquare()}});
+modeEl?.addEventListener('change',()=>{updateModeUI();if(active){clearModeTimers();if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();if(['pair','memory'].includes(currentMode())&&listening){disconnectMicrophone();listening=false}else if(!['pair','memory'].includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening()}});
 directionEl?.addEventListener('change',()=>{renderTargetHighlight();if(active){promptTarget();if(currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
 voiceSelectEl?.addEventListener('change',()=>{if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{

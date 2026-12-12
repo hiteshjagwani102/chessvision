@@ -1098,3 +1098,16 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
   background:#fff;
   box-shadow:0 4px 14px #0005;
 }
+
+
+/* Force the external board-bottom strip to render as pure white on every theme. */
+.board-stage > .board-bottom-border{
+  display:block!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  background-image:none!important;
+  opacity:1!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+  box-shadow:0 4px 14px #0005!important;
+}

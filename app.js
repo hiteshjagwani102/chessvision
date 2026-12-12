@@ -12,6 +12,9 @@ const streakEl=document.getElementById('streak');
 const files='abcdefgh';
 const MODEL_FILE='vosk-model-small-en-in-0.4.tar.gz';
 const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
+const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
+const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
+const SQUARE_GRAMMAR=JSON.stringify(FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap(rankNames=>fileNames.flatMap(fileName=>rankNames.map(rankName=>`${fileName} ${rankName}`)))));
 let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, roundTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 
 function buildBoard(){
@@ -128,7 +131,7 @@ async function loadRecognizer(){
      model.on('load',message=>message.result?resolve():reject(new Error('The speech model could not be loaded.')));
      model.on('error',message=>reject(new Error(message.error||'The speech model could not be loaded.')));
    });
-   recognizer=new model.KaldiRecognizer(audioContext.sampleRate);
+   recognizer=new model.KaldiRecognizer(audioContext.sampleRate,SQUARE_GRAMMAR);
    recognizer.on('partialresult',message=>{
      const partial=String(message.result.partial||'').trim();
      if(!partial)return;

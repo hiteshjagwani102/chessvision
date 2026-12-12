@@ -230,13 +230,13 @@ function start(){
   startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training');startBtn.title='Restart training';nextBtn.disabled=false;
  if(currentDirection()==='speak'||['pair','memory'].includes(currentMode())){if(currentMode()==='pair')setStatus('Tap the two squares in the spoken route, in order.');else if(currentMode()==='memory')setStatus('Watch the squares, then recall them in order.');else setStatus('Listen to the prompt, then tap the matching square on the board.');if(listening&&['pair','memory'].includes(currentMode())){disconnectMicrophone();listening=false}return}
  if(listening){setStatus('Listening. '+modeDescriptions[currentMode()]);return}
- setStatus('Starting on-device voice recognition.');
+ setStatus('Starting offline Vosk recognition.');
  void startListening();
 }
 async function loadRecognizer(){
  if(recognizer)return;
  const plugin=window.Capacitor?.Plugins?.NativeSpeech;
- if(!plugin)throw new Error('Android on-device speech recognition is unavailable. Install the latest Android APK.');
+ if(!plugin)throw new Error('Vosk offline speech recognition is unavailable. Install the latest Android APK.');
  recognizer=true;
  if(!window.__nativeSpeechListenersReady){
    window.__nativeSpeechListenersReady=true;
@@ -268,11 +268,11 @@ async function startListening(){
    const plugin=window.Capacitor?.Plugins?.NativeSpeech;
    await plugin.start();
    listening=true;recognitionStarting=false;
-   if(active){startRoundTimer();setStatus('On-device speech recognition is ready. Say a square.');}
+   if(active){startRoundTimer();setStatus('Vosk is listening offline. Say a square.');}
  }catch(error){
    recognitionStarting=false;listening=false;active=false;
-   console.error('Could not start Android on-device speech recognition.',error);
-   setStatus(error?.message||'Could not start on-device speech recognition. Check that an offline English speech pack is installed.','bad');
+   console.error('Could not start offline Vosk speech recognition.',error);
+   setStatus(error?.message||'Could not start Vosk. Please retry after the offline model has loaded.','bad');
  }
 }
 function setupThemedSelect(select){

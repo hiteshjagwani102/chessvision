@@ -880,7 +880,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  z-index:20;
  left:50%;
  top:50%;
- transform:translate(-50%,-50%) scale(.65);
+ transform:translate(-50%,-50%) scale(1);
  min-width:68px;
  max-width:90%;
  padding:8px 16px;
@@ -901,8 +901,8 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 .move-announcement.is-visible{
  opacity:1;
  visibility:visible;
- transform:translate(-50%,-50%) scale(1.25);
- transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s;
+ transform:translate(-50%,-50%) scale(1);
+ transition:none;
 }
 .move-announcement.is-leaving{
  opacity:0;

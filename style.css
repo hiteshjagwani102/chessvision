@@ -498,3 +498,104 @@ button:focus-visible,select:focus-visible,
   box-shadow:0 0 0 2px #b99aff22;
 }
 .countdown-caption{color:#d5c4f6}
+
+
+/* SquareMind light-lavender purple theme */
+:root{
+ color-scheme:light;
+ background:#f3efff;
+ color:#292044;
+ --surface:#ffffff;
+ --surface-2:#eee8ff;
+ --line:#d7ccef;
+ --muted:#766b91;
+ --accent:#7956d8;
+ --accent-ink:#ffffff;
+}
+body{
+ background:radial-gradient(ellipse at 50% -18%,#ded2ff 0,transparent 54%),linear-gradient(160deg,#f8f5ff,#eee9fb 72%);
+ color:#292044;
+}
+.app-header h1,.progress-header h2,.sidebar-heading h2{color:#30224f}
+.sub,.mode-hint,.training-options label,.sidebar-note{color:#75698f}
+.eyebrow,.sidebar-section-title{color:#7652d4}
+.stats div,.progress-stat{
+ background:linear-gradient(145deg,#fff,#f1ecff);
+ border-color:#d9cff0;
+ box-shadow:0 5px 18px #5a439015;
+}
+.stats small,.progress-stat small,.progress-row small{color:#786d91}
+.board-tools,.controls,.training-options{
+ background:#eee9fb;
+ border-color:#d6c9ef;
+}
+.board-tools .icon-button,.board-tools .timer,.timer-readout,
+.menu-button,.progress-button,.settings-sidebar .board-tools button,
+.settings-sidebar .board-tools select{
+ background:#fff;
+ color:#49356f;
+ border-color:#d6c9ef;
+}
+.board-tools .timer,.timer-readout{background:#e7defb;color:#49356f}
+.board .light{background:#f0ebff}
+.board .dark{background:#8b79b7}
+.light .file-label,.light .rank-label{color:#554276}
+.dark .file-label,.dark .rank-label{color:#fff}
+.square.target-square,.square.target-band,.square.memory-flash{
+ background:#b69af2!important;
+ box-shadow:inset 0 0 0 3px #fff;
+}
+.square.answer-correct,.square.memory-picked{background:#55bd91!important}
+.square.answer-wrong{background:#e66c8a!important}
+.board.white-bottom:after{background:#fff}
+.board.black-bottom:after{background:#4d3b70}
+.status{color:#51436f}
+.status.good{color:#168253}
+.status.bad{color:#bd365e}
+.controls .quiet,#stopBtn{
+ background:#e5def4;
+ color:#49356f;
+ border-color:#d1c4ea;
+}
+.primary,.controls .primary{
+ background:#7956d8;
+ color:#fff;
+ box-shadow:0 5px 16px #7956d82a;
+}
+button:focus-visible,select:focus-visible,.training-options select:focus-visible,
+.themed-select-trigger:focus-visible{outline-color:#7956d8}
+.settings-sidebar{
+ background:#faf8ff;
+ color:#30224f;
+ border-left-color:#d7ccef;
+ box-shadow:-14px 0 44px #44335f22;
+}
+.sidebar-close{background:#eee8fb;color:#49356f;border-color:#d7ccef}
+.sidebar-backdrop{background:#33254f88}
+.training-options select,#voiceSelect,.themed-select-trigger{
+ background:#fff;color:#392b59;border-color:#d4c8ed;
+}
+.themed-select-menu{background:#fff;border-color:#d4c8ed;box-shadow:0 12px 28px #3b2b5b20}
+.themed-select-option{color:#493765}
+.themed-select-option[aria-selected=true]{background:#eee8ff;color:#6845c4}
+.themed-select-option:hover:not(:disabled),.themed-select-option:focus-visible{
+ background:#e7defb;color:#39265f;box-shadow:inset 3px 0 #7956d8;
+}
+.progress-screen{
+ background:radial-gradient(ellipse at 50% -15%,#e1d6ff 0,transparent 50%),#f5f1ff;
+ color:#30224f;
+}
+.progress-row,.progress-empty{background:#fff;border-color:#ded4f0;color:#392b59}
+.countdown-overlay{background:rgba(49,36,78,.72)}
+.countdown-number{color:#fff}
+.countdown-caption{color:#eee6ff}
+.timer-readout.challenge-active{border-color:#7956d8;color:#49356f;box-shadow:0 0 0 2px #7956d822}
+.piece-token{
+ width:100%;height:100%;font-size:clamp(19px,5vw,35px);
+ color:#34234f;text-shadow:0 1px 1px #fff;cursor:grab;
+ pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.piece-token:active{cursor:grabbing}
+.piece-token.selected{filter:drop-shadow(0 0 4px #6e48d9);transform:scale(1.12)}
+.square.piece-destination{z-index:2;box-shadow:inset 0 0 0 4px #7956d8;background:#d9ccff!important}
+.square.piece-drop-hover{z-index:3;box-shadow:inset 0 0 0 5px #6942ca;background:#c9b7ff!important}

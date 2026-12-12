@@ -355,7 +355,32 @@ function setupThemedSelect(select){
  new MutationObserver(refresh).observe(select,{childList:true,subtree:true,attributes:true});
  refresh();
 }
+async function loadAndroidVoices(){
+ const plugin=window.Capacitor?.Plugins?.NativeTTS;
+ if(!plugin||!voiceSelectEl)return;
+ try{
+  const result=await plugin.getVoices();
+  const voices=(result?.voices||[]).filter(v=>v.locale?.toLowerCase().startsWith('en'));
+  voices.sort((a,b)=>{
+   const score=v=>(v.male?1000:0)+(v.quality||0)*10+(!v.networkRequired?3:0);
+   return score(b)-score(a);
+  });
+  const current=voiceSelectEl.value;
+  voiceSelectEl.innerHTML='<option value="">System default voice</option>';
+  voices.forEach(voice=>{
+   const option=document.createElement('option');
+   option.value=voice.name;
+   option.textContent=(voice.male?'Male · ':'')+voice.locale+' · '+voice.name+(voice.networkRequired?' (online)':' (offline)');
+   voiceSelectEl.appendChild(option);
+  });
+  const preferred=voices.find(v=>v.male)||voices[0];
+  voiceSelectEl.value=voices.some(v=>v.name===current)?current:(preferred?.name||'');
+  if(voiceSelectEl.value)await plugin.setVoice({name:voiceSelectEl.value});
+  voiceSelectEl.dispatchEvent(new Event('change',{bubbles:true}));
+ }catch(error){console.warn('Could not load Android TTS voices',error)}
+}
 document.querySelectorAll('.training-options select,#timerMode,#voiceSelect').forEach(setupThemedSelect);
+loadAndroidVoices();
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape')setSettingsOpen(false)});
 buildBoard();updateModeUI();
@@ -364,7 +389,7 @@ stopBtn.addEventListener('click',stopTraining);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare()}});
 modeEl?.addEventListener('change',()=>{updateModeUI();if(active){clearModeTimers();if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();if(['pair','memory'].includes(currentMode())&&listening){disconnectMicrophone();listening=false}else if(!['pair','memory'].includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening()}});
 directionEl?.addEventListener('change',()=>{renderTargetHighlight();if(active){promptTarget();if(currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
-voiceSelectEl?.addEventListener('change',()=>{if(active&&currentDirection()==='speak')promptTarget()});
+voiceSelectEl?.addEventListener('change',()=>{window.Capacitor?.Plugins?.NativeTTS?.setVoice?.({name:voiceSelectEl.value}).catch?.(error=>console.warn('Could not change TTS voice',error));if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{
   if(!active||paused||answerFeedbackActive)return;
   const squareEl=event.target.closest('.square');if(!squareEl)return;

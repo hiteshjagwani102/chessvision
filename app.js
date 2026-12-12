@@ -29,28 +29,16 @@ const modeDescriptions={square:'Name the highlighted square.',file:'Name the hig
 function currentMode(){return modeEl?.value||'square'}
 function currentDirection(){return directionEl?.value||'visual'}
 function say(text){
- const selected=window.speechSynthesis?.getVoices?.().find(voice=>voice.voiceURI===voiceSelectEl?.value);
- const language=selected?.lang||'en-IN';
  const nativeTTS=window.Capacitor?.Plugins?.NativeTTS;
- if(nativeTTS){
-   nativeTTS.speak({text:String(text),language,rate:.88}).catch(error=>{
-     console.error('Native Android speech output failed.',error);
-     setStatus('Android text-to-speech failed. Check that a system TTS engine and voice are installed.','bad');
-   });
+ if(!nativeTTS){
+   setStatus('Android text-to-speech is available in the installed Android app.','bad');
    return;
  }
- if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
-   setStatus('Speech output is not available in this browser.','bad');return;
- }
- window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
- if(selected)utterance.voice=selected;
- utterance.lang=language;utterance.rate=.88;
- utterance.onerror=event=>{console.error('Speech output failed.',event.error);setStatus('Could not play the spoken prompt. Check that a text-to-speech voice is installed.','bad')};
- window.speechSynthesis.speak(utterance);
+ nativeTTS.speak({text:String(text),language:'en-IN',rate:.88}).catch(error=>{
+   console.error('Native Android speech output failed.',error);
+   setStatus('Android text-to-speech failed. Check that a system TTS engine and English voice are installed in Android settings.','bad');
+ });
 }
-function populateVoices(){if(!voiceSelectEl||!('speechSynthesis' in window))return;const selected=voiceSelectEl.value;const voices=window.speechSynthesis.getVoices();voiceSelectEl.innerHTML='<option value="">Default voice</option>';voices.forEach(voice=>{const option=document.createElement('option');option.value=voice.voiceURI;option.textContent=`${voice.name} (${voice.lang})`;voiceSelectEl.appendChild(option)});if(voices.some(voice=>voice.voiceURI===selected))voiceSelectEl.value=selected;else if(!selected){const preferred=voices.find(voice=>voice.lang==='en-IN')||voices.find(voice=>voice.lang.startsWith('en'));if(preferred)voiceSelectEl.value=preferred.voiceURI}}
-if('speechSynthesis' in window){populateVoices();window.speechSynthesis.addEventListener?.('voiceschanged',populateVoices)}
 function stopChallenge(){if(challengeTimer){clearInterval(challengeTimer);challengeTimer=null}challengeValueEl?.classList.remove('active')}
 function startChallenge(){stopChallenge();challengeEndsAt=Date.now()+challengeSeconds*1000;challengeValueEl.textContent='60';challengeValueEl.classList.add('active');challengeTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((challengeEndsAt-Date.now())/1000));challengeValueEl.textContent=String(left);if(!left){stopChallenge();active=false;if(roundTimer){clearInterval(roundTimer);roundTimer=null}setStatus(`Challenge complete: ${score} correct out of ${attempts}.`,'good');startBtn.textContent='↻';startBtn.setAttribute('aria-label','Restart training')}},100)}
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(0)}
@@ -235,7 +223,7 @@ function parseAnswer(raw,mode='square'){
   const direct=s.match(/\b([a-h])\s*([1-8])\b/);return direct?direct[1]+direct[2]:'';
 }
 function start(){
-  clearAnswerFeedback();stopChallenge();window.speechSynthesis?.cancel();
+  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.(()=>{});
   enableMoveSound();
   active=true;score=0;attempts=0;streak=0;sequence=[];sequenceIndex=0;updateStats();
   clearModeTimers();

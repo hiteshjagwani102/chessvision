@@ -1,0 +1,9 @@
+{
+  "appId": "com.hiteshjagwani102.chessvision",
+  "appName": "Square Trainer",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -108,7 +108,9 @@ function startChallenge(seconds=challengeSeconds){
  },100);
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
-function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}\nfunction pieceStatus(message=''){setStatus(`Move: ${pieceNotation()}${message?' · '+message:''}`)}\nfunction promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
+function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
+function pieceStatus(message=''){setStatus(`Move: ${pieceNotation()}${message?' · '+message:''}`)}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -541,7 +543,8 @@ boardEl.addEventListener('click',event=>{
     if(token){
       pieceSelected=!pieceSelected;token.classList.toggle('selected',pieceSelected);
       boardEl.querySelectorAll('.piece-destination').forEach(el=>el.classList.remove('piece-destination'));
-      if(pieceSelected){pieceStatus('Piece selected · tap its destination.')}\n      else pieceStatus('Piece deselected · tap it to select.');
+      if(pieceSelected){pieceStatus('Piece selected · tap its destination.')}
+      else pieceStatus('Piece deselected · tap it to select.');
       return;
     }
     if(pieceSelected||tapped===target)attemptPieceMove(squareEl);

@@ -11,6 +11,7 @@ const modeEl=document.getElementById('trainingMode');
 const directionEl=document.getElementById('trainingDirection');
 const modeHintEl=document.getElementById('modeHint');
 const challengeValueEl=document.getElementById('challengeValue');
+const settingsOpen=document.getElementById('settingsOpen'),settingsClose=document.getElementById('settingsClose'),settingsBackdrop=document.getElementById('settingsBackdrop'),settingsSidebar=document.getElementById('settingsSidebar');
 const scoreEl=document.getElementById('score');
 const accuracyEl=document.getElementById('accuracy');
 const streakEl=document.getElementById('streak');
@@ -288,6 +289,8 @@ async function startListening(){
    setStatus(message,'bad');
  }
 }
+function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}
+settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape')setSettingsOpen(false)});
 buildBoard();updateModeUI();
 startBtn.addEventListener('click',start);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else chooseSquare()}});

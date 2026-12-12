@@ -880,15 +880,15 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  z-index:20;
  left:50%;
  top:50%;
- transform:translate(-50%,-50%) scale(.78);
+ transform:translate(-50%,-50%) scale(.65);
  min-width:68px;
- max-width:86%;
+ max-width:90%;
  padding:8px 16px;
  border:0;
  border-radius:0;
  background:transparent;
- color:#101820;
- font-size:clamp(22px,6vw,34px);
+ color:#343a40;
+ font-size:clamp(34px,9vw,54px);
  font-weight:950;
  line-height:1;
  letter-spacing:.025em;
@@ -896,17 +896,18 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  opacity:0;
  visibility:hidden;
  pointer-events:none;
- transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
+ transition:opacity 1.15s ease-out,transform 1.15s cubic-bezier(.2,.75,.25,1),visibility 0s linear 1.15s;
 }
 .move-announcement.is-visible{
  opacity:1;
  visibility:visible;
- transform:translate(-50%,-50%) scale(1);
+ transform:translate(-50%,-50%) scale(1.25);
+ transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s;
 }
 .move-announcement.is-leaving{
  opacity:0;
  visibility:hidden;
- transform:translate(-50%,-50%) scale(.58);
+ transform:translate(-50%,-50%) scale(.55);
 }
 @media(prefers-reduced-motion:reduce){
  .move-announcement{transition:none}

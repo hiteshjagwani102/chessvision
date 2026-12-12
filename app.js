@@ -1,3 +1,4 @@
+// Main-screen controls restored; guard startup against missing optional UI nodes.
 const boardEl=document.getElementById('board');
 const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');

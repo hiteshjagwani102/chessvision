@@ -199,6 +199,11 @@ button,.controls,.controls .icon-button,.primary,.quiet,.stats div{
 .square.memory-picked{background:#31bd79!important;box-shadow:inset 0 0 0 4px #eafff3;z-index:2}
 
 
-/* Remove the black top marker and make the white bottom marker more prominent. */
+/* Keep the white orientation marker outside the board squares and coordinates. */
+.board.white-bottom{overflow:visible}
 .board.white-bottom:before{display:none}
-.board.white-bottom:after{height:10px;background:#fff}
+.board.white-bottom:after{
+  bottom:-10px;
+  height:10px;
+  background:#fff;
+}

@@ -109,7 +109,7 @@ function startChallenge(seconds=challengeSeconds){
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
 function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
-function pieceStatus(message=''){setStatus(`Move: ${pieceNotation()}${message?' · '+message:''}`)}
+function pieceStatus(){setStatus(`Move: ${pieceNotation()}`)}
 function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
 
 function buildBoard(){
@@ -157,7 +157,7 @@ function attemptPieceMove(squareEl){
   streak=0;updateStats();playAnswerSound(false);
   squareEl.classList.add('answer-wrong');
   setStatus(`Incorrect · try ${pieceNotation()} again.`,'bad');
-  window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),240);
+  window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),600);
  }
 }
 function startPieceChallenge(){
@@ -198,7 +198,7 @@ function startPieceChallenge(){
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
  });
  boardEl.querySelector(`[data-square="${from}"]`)?.appendChild(token);
- renderTargetHighlight();pieceStatus(`${piece.name} on ${from.toUpperCase()}. Tap the piece, then its destination.`);
+ renderTargetHighlight();pieceStatus();
 }
 function enableMoveSound(){
   const AudioContext=window.AudioContext||window.webkitAudioContext;
@@ -343,7 +343,7 @@ function showAnswerFeedback(correct,feedbackSquare=null){
     statusEl.className='status';
     if(!active)return;
     if(correct){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare();}
-  },correct?130:190);
+  },correct?550:600);
 }
 function parseAnswer(raw,mode='square'){
   let s=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -440,7 +440,8 @@ async function loadRecognizer(){
    window.__nativeSpeechListenersReady=true;
    plugin.addListener('transcription',event=>{
      if(!active||paused||answerFeedbackActive||!event?.text)return;
-     setStatus('Heard: ' + event.text);
+     const confidence=Number(event.confidence);
+     if(Number.isFinite(confidence)&&confidence>0&&confidence<0.42){setStatus('Speech unclear. Please say the square again.','bad');return;}
      checkAnswer(event.text);
    });
    plugin.addListener('status',event=>{
@@ -543,8 +544,8 @@ boardEl.addEventListener('click',event=>{
     if(token){
       pieceSelected=!pieceSelected;token.classList.toggle('selected',pieceSelected);
       boardEl.querySelectorAll('.piece-destination').forEach(el=>el.classList.remove('piece-destination'));
-      if(pieceSelected){pieceStatus('Piece selected · tap its destination.')}
-      else pieceStatus('Piece deselected · tap it to select.');
+      if(pieceSelected){pieceStatus()}
+      else pieceStatus();
       return;
     }
     if(pieceSelected||tapped===target)attemptPieceMove(squareEl);

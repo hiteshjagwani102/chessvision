@@ -9,15 +9,19 @@
   <link rel="icon" href="./icons/icon.svg?v=5" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon.svg?v=5">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=48">
+  <link rel="stylesheet" href="./style.css?v=49">
 </head>
 <body>
   <main class="app">
     <header class="app-header"><div class="header-copy">
       <div class="eyebrow">CHESS TRAINING</div>
       <h1>SquareMind Chess</h1>
-      <p class="sub">Chess Square &amp; Piece Movement Trainer</p>
-    </div><div class="header-actions"><button class="progress-button" id="progressOpen" type="button" aria-label="View progress" title="Progress">↗</button><button class="menu-button" id="settingsOpen" type="button" aria-label="Open settings" aria-expanded="false">☰</button></div></header>
+    </div><div class="header-actions">
+      <button class="board-quick-action" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h13a4 4 0 0 1 4 4v1M17 21l4-4-4-4m4 4H8a4 4 0 0 1-4-4v-1"/></svg></button>
+      <button class="board-quick-action" id="coordinatesBtn" type="button" aria-label="Hide board coordinates" title="Hide coordinates" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="progress-button" id="progressOpen" type="button" aria-label="View progress" title="Progress">↗</button>
+      <button class="menu-button" id="settingsOpen" type="button" aria-label="Open settings" aria-expanded="false">☰</button>
+    </div></header>
 
     <div class="sidebar-backdrop" id="settingsBackdrop"></div>
     <aside class="settings-sidebar" id="settingsSidebar" aria-label="Training settings" aria-hidden="true">

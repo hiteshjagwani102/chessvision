@@ -242,6 +242,7 @@ async function loadRecognizer(){
    window.__whisperListenersReady=true;
    plugin.addListener('transcription',event=>{
      if(!active||answerFeedbackActive||!event?.text)return;
+     setStatus('Heard: ' + event.text);
      checkAnswer(event.text);
    });
    plugin.addListener('status',event=>{

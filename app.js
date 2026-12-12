@@ -280,7 +280,7 @@ function setupThemedSelect(select){
  select.dataset.themedSelect='true';
  const wrap=document.createElement('div');wrap.className='themed-select';
  const trigger=document.createElement('button');trigger.type='button';trigger.className='themed-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
- const label=document.createElement('span');const chevron=document.createElement('span');chevron.className='themed-select-chevron';chevron.setAttribute('aria-hidden','true');chevron.textContent='⌄';trigger.append(label,chevron);
+ const label=document.createElement('span');trigger.append(label);
  const menu=document.createElement('div');menu.className='themed-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
  wrap.append(trigger,menu);select.parentNode.insertBefore(wrap,select);select.classList.add('native-select-source');
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');wrap.classList.remove('is-open')};

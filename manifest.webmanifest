@@ -5,12 +5,12 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0a1c",
-  "theme_color": "#17112d",
+  "background_color": "#080d17",
+  "theme_color": "#080d17",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./icons/icon.svg?v=5",
+      "src": "./icons/icon.svg?v=6",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

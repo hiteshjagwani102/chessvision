@@ -3,6 +3,7 @@ const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');
 const nextBtn=document.getElementById('nextBtn');
 const flipBtn=document.getElementById('flipBtn');
+const coordinatesBtn=document.getElementById('coordinatesBtn');
 const timerModeEl=document.getElementById('timerMode');
 const timerValueEl=document.getElementById('timerValue');
 const timerUnitEl=document.getElementById('timerUnit');
@@ -15,10 +16,13 @@ const MODEL_DOWNLOAD_URL=new URL('./models/'+MODEL_FILE,location.href).href;
 const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify(FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap(rankNames=>fileNames.flatMap(fileName=>rankNames.map(rankName=>`${fileName} ${rankName}`)))));
-let target=null, active=false, inverted=false, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
+let target=null, active=false, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 
 function buildBoard(){
   boardEl.innerHTML='';
+  boardEl.classList.toggle('black-bottom',inverted);
+  boardEl.classList.toggle('white-bottom',!inverted);
+  boardEl.classList.toggle('coordinates-hidden',!showCoordinates);
   const ranks=inverted?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
   const boardFiles=inverted?[...files].reverse():[...files];
   for(const rank of ranks){
@@ -27,8 +31,8 @@ function buildBoard(){
       const sq=document.createElement('div');
       sq.className='square '+(((rank+files.indexOf(file))%2===0)?'light':'dark');
       sq.dataset.square=file+rank;
-      if(rank===(inverted?8:1)){const l=document.createElement('span');l.className='file-label';l.textContent=file;sq.appendChild(l)}
-      if(file===(inverted?'h':'a')){const l=document.createElement('span');l.className='rank-label';l.textContent=rank;sq.appendChild(l)}
+      if(showCoordinates&&rank===(inverted?8:1)){const l=document.createElement('span');l.className='file-label';l.textContent=file;sq.appendChild(l)}
+      if(showCoordinates&&file===(inverted?'h':'a')){const l=document.createElement('span');l.className='rank-label';l.textContent=rank;sq.appendChild(l)}
       boardEl.appendChild(sq);
     }
   }
@@ -87,7 +91,6 @@ function chooseSquare(){
   document.querySelectorAll('.target-square').forEach(el=>el.classList.remove('target-square'));
   const cell=boardEl.querySelector(`[data-square="${target}"]`);
   if(cell)cell.classList.add('target-square');
-  if(withMoveSound){}
   startRoundTimer();
 }
 function updateStats(){
@@ -251,6 +254,14 @@ async function startListening(){
 buildBoard();
 startBtn.addEventListener('click',start);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive)chooseSquare(true)});
+coordinatesBtn.addEventListener('click',()=>{
+  showCoordinates=!showCoordinates;
+  buildBoard();
+  coordinatesBtn.setAttribute('aria-pressed',String(showCoordinates));
+  coordinatesBtn.setAttribute('aria-label',showCoordinates?'Hide board coordinates':'Show board coordinates');
+  coordinatesBtn.title=showCoordinates?'Hide coordinates':'Show coordinates';
+  coordinatesBtn.innerHTML=showCoordinates?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+});
 flipBtn.addEventListener('click',()=>{
   inverted=!inverted;buildBoard();
   if(target)boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');

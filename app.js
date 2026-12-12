@@ -109,10 +109,10 @@ function startChallenge(seconds=challengeSeconds){
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
 function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
-function announceMove(){
+function announceText(text){
  const overlay=document.getElementById('moveAnnouncement');
  if(!overlay)return;
- overlay.textContent=pieceNotation();
+ overlay.textContent=String(text);
  overlay.classList.remove('is-leaving','is-visible');
  void overlay.offsetWidth;
  overlay.classList.add('is-visible');
@@ -126,8 +126,9 @@ function announceMove(){
   },420);
  },850);
 }
+function announceMove(){announceText(pieceNotation())}
 function pieceStatus(){setStatus('')}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')announceText(`${target[0].toUpperCase()}${target[1]}`);say(spoken)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -537,7 +538,7 @@ async function loadAndroidVoices(){
   const result=await plugin.getVoices();
   const voices=(result?.voices||[]).filter(v=>v.locale?.toLowerCase().startsWith('en'));
   voices.sort((a,b)=>{
-   const score=v=>(v.male?1000:0)+(v.quality||0)*10+(!v.networkRequired?3:0);
+   const score=v=>(v.locale?.toLowerCase()==='en-in'?5000:0)+(v.male?2000:0)+(v.quality||0)*10+(!v.networkRequired?3:0);
    return score(b)-score(a);
   });
   const current=savedSettings.voice||voiceSelectEl.value;
@@ -548,7 +549,7 @@ async function loadAndroidVoices(){
    option.textContent=(voice.male?'Male · ':'')+voice.locale+' · '+voice.name+(voice.networkRequired?' (online)':' (offline)');
    voiceSelectEl.appendChild(option);
   });
-  const preferred=voices.find(v=>v.male)||voices[0];
+  const preferred=voices.find(v=>v.locale?.toLowerCase()==='en-in'&&v.male)||voices.find(v=>v.locale?.toLowerCase()==='en-in')||voices.find(v=>v.male)||voices[0];
   voiceSelectEl.value=voices.some(v=>v.name===current)?current:(preferred?.name||'');
   if(voiceSelectEl.value)await plugin.setVoice({name:voiceSelectEl.value});
   voiceSelectEl.dispatchEvent(new Event('change',{bubbles:true}));saveSettings();

@@ -108,7 +108,7 @@ function startChallenge(seconds=challengeSeconds){
  },100);
 }
 function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){const notation=({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target;lastSpokenTarget=target;setStatus(`Move: ${notation}`);return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
+function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}\nfunction pieceStatus(message=''){setStatus(`Move: ${pieceNotation()}${message?' · '+message:''}`)}\nfunction promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;say(`${target[0].toUpperCase()} ${target[1]}`)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -130,7 +130,7 @@ function buildBoard(){
   }
 }
 function setStatus(message,type=''){statusEl.textContent=message;statusEl.className='status '+type}
-const PIECES=[{name:'Queen',glyph:'♕'},{name:'Rook',glyph:'♖'},{name:'Bishop',glyph:'♗'},{name:'Knight',glyph:'♘'},{name:'King',glyph:'♔'},{name:'Pawn',glyph:'♙'}];
+const PIECES=[{name:'Queen',glyph:'♛'},{name:'Rook',glyph:'♜'},{name:'Bishop',glyph:'♝'},{name:'Knight',glyph:'♞'},{name:'King',glyph:'♚'},{name:'Pawn',glyph:'♟'}];
 function pieceMoves(type,from){
  const f=files.indexOf(from[0]),r=Number(from[1]),out=[];
  const add=(x,y)=>{if(x>=0&&x<8&&y>=1&&y<=8)out.push(files[x]+y)};
@@ -154,7 +154,7 @@ function attemptPieceMove(squareEl){
  }else{
   streak=0;updateStats();playAnswerSound(false);
   squareEl.classList.add('answer-wrong');
-  setStatus('That is not the announced square. Try again.','bad');
+  setStatus(`Incorrect · try ${pieceNotation()} again.`,'bad');
   window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),240);
  }
 }
@@ -196,7 +196,7 @@ function startPieceChallenge(){
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
  });
  boardEl.querySelector(`[data-square="${from}"]`)?.appendChild(token);
- renderTargetHighlight();setStatus(`${piece.name} is on ${from[0].toUpperCase()}${from[1]}. Drag it to the announced square, or tap the piece and then the square.`);promptTarget();
+ renderTargetHighlight();pieceStatus(`${piece.name} on ${from.toUpperCase()}. Tap the piece, then its destination.`);
 }
 function enableMoveSound(){
   const AudioContext=window.AudioContext||window.webkitAudioContext;

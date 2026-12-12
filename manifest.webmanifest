@@ -1,7 +1,7 @@
 {
-  "name": "Chess Square Trainer",
-  "short_name": "Square Trainer",
-  "description": "Practice recognizing chessboard squares by voice.",
+  "name": "SquareMind Chess – Chess Square & Piece Movement Trainer",
+  "short_name": "SquareMind Chess",
+  "description": "Improve chess square recognition, board visualization and piece movement with voice-based chess training.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

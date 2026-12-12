@@ -113,7 +113,7 @@ function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:
 function announceText(text){
  const overlay=document.getElementById('moveAnnouncement');
  if(!overlay)return;
- overlay.textContent=String(text);
+ overlay.textContent=String(text).toLowerCase();
  overlay.classList.remove('is-leaving','is-visible');
  void overlay.offsetWidth;
  overlay.classList.add('is-visible');
@@ -124,7 +124,7 @@ function announceText(text){
   moveAnnouncementTimer=window.setTimeout(()=>{
    overlay.classList.remove('is-leaving');
    moveAnnouncementTimer=null;
-  },420);
+  },1200);
  },1350);
 }
 function announceMove(){announceText(pieceNotation())}

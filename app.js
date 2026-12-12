@@ -29,7 +29,7 @@ const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
-let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, suppressPieceClick=false;
+let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[];
 const modeLabels={square:'Individual squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
 const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Listen to the piece and destination, then tap a legal destination square.'};
@@ -168,21 +168,25 @@ function startPieceChallenge(){
  const token=document.createElement('span');token.className='piece-token';token.textContent=piece.glyph;token.setAttribute('aria-label',piece.name);token.setAttribute('role','button');token.setAttribute('tabindex','0');token.title='Tap to select, or drag to the announced square';
  token.addEventListener('pointerdown',event=>{
   if(!active||paused||answerFeedbackActive)return;
-  pieceDragging=true;pieceSelected=true;token.classList.add('selected');
-  boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('piece-destination');
+  pieceDragging=true;pieceMoved=false;piecePointerX=event.clientX;piecePointerY=event.clientY;
   try{token.setPointerCapture(event.pointerId)}catch{}
   event.preventDefault();
  });
  token.addEventListener('pointermove',event=>{
   if(!pieceDragging)return;
+  if(Math.hypot(event.clientX-piecePointerX,event.clientY-piecePointerY)>8){
+   pieceMoved=true;pieceSelected=true;token.classList.add('selected');
+   boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('piece-destination');
+  }
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
   const under=document.elementFromPoint(event.clientX,event.clientY)?.closest('.square');
-  under?.classList.add('piece-drop-hover');
+  if(pieceMoved)under?.classList.add('piece-drop-hover');
  });
  token.addEventListener('pointerup',event=>{
   if(!pieceDragging)return;
   pieceDragging=false;
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
+  if(!pieceMoved)return;
   const destination=document.elementFromPoint(event.clientX,event.clientY)?.closest('.square');
   suppressPieceClick=true;
   if(destination)attemptPieceMove(destination);

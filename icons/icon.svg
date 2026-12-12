@@ -1,28 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#292542"/>
-      <stop offset="1" stop-color="#10101b"/>
-    </linearGradient>
-    <linearGradient id="ivory" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#f4f0ff"/>
-      <stop offset="1" stop-color="#a994ed"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="240" r="190" fill="#a78bfa" opacity=".08"/>
-  <!-- A clear, traditional chess knight silhouette, facing right. -->
-  <path d="M124 410h264v-29c0-15-12-27-27-27h-27l-10-39 25-39c12-19 14-43 4-64l-17-36 28-12-7-25-40-8-17-39-32 29-12-38-33 15-4 47-31 16-29 39 15 36-21 37 10 46 27 42-3 38h-36c-15 0-27 12-27 27z" fill="url(#ivory)"/>
-  <!-- Mane and neck definition. -->
-  <path d="M214 160l-25 17-24 33 18 29-13 31 20 35 24 23 26-12-15-45 15-31-18-31 13-30z" fill="#7663b5"/>
-  <path d="M253 151l20-18 17 37 30 11 27 22-7 18-34-7-24-25-24 4z" fill="#e8e0ff"/>
-  <!-- Muzzle, nostril and eye make the horse profile legible at small sizes. -->
-  <path d="M317 205l38 13-9 22-43-4z" fill="#c2b2f4"/>
-  <circle cx="301" cy="190" r="8" fill="#171526"/>
-  <circle cx="303" cy="188" r="2.5" fill="#fff"/>
-  <path d="M290 253c17 8 35 8 51 1" fill="none" stroke="#7966b7" stroke-width="7" stroke-linecap="round"/>
-  <!-- Staunton-style stepped pedestal. -->
-  <path d="M170 350h172l18 31H152z" fill="#8c78d0"/>
-  <path d="M132 410h248v27H132z" fill="#a994ed"/>
-  <path d="M158 437h196v16H158z" fill="#e9e2ff"/>
+  <title>SquareMind Chess</title>
+  <rect width="512" height="512" rx="112" fill="#080d17"/>
+  <circle cx="256" cy="256" r="224" fill="#d9f36a" opacity=".035"/>
+  <g transform="translate(96 96)">
+    <rect width="320" height="320" rx="12" fill="#e8eef5"/>
+    <rect x="4" y="4" width="104" height="104" fill="#77917b"/>
+    <rect x="110" y="4" width="104" height="104" fill="#e8e5dc"/>
+    <rect x="216" y="4" width="100" height="104" fill="#77917b"/>
+    <rect x="4" y="110" width="104" height="104" fill="#e8e5dc"/>
+    <rect x="110" y="110" width="104" height="104" fill="#17263b"/>
+    <rect x="216" y="110" width="100" height="104" fill="#e8e5dc"/>
+    <rect x="4" y="216" width="104" height="100" fill="#77917b"/>
+    <rect x="110" y="216" width="104" height="100" fill="#e8e5dc"/>
+    <rect x="216" y="216" width="100" height="100" fill="#77917b"/>
+    <text x="162" y="205" text-anchor="middle" font-family="DejaVu Sans, Noto Sans Symbols 2, serif" font-size="94" font-weight="bold" fill="#f8f8f4">♞</text>
+  </g>
+  <path d="M178 438h156" stroke="#d9f36a" stroke-width="8" stroke-linecap="round"/>
 </svg>

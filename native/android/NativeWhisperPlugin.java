@@ -32,7 +32,9 @@ public class NativeWhisperPlugin extends Plugin {
     private static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
     private static final int SAMPLE_RATE = 16000;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService inferenceWorker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean recording = new AtomicBoolean(false);
+    private final AtomicBoolean processing = new AtomicBoolean(false);
     private volatile boolean modelReady = false;
     private volatile AudioRecord recorder;
 
@@ -132,12 +134,26 @@ public class NativeWhisperPlugin extends Plugin {
             level.put("message", rms > 0.003 ? "Microphone is capturing speech. Processing audio…" : "Microphone is active. Speak clearly toward the phone.");
             notifyListeners("status", level);
             if (offset > 0 && rms > 0.003) {
-                String text = nativeTranscribe(samples);
-                if (text != null && !text.trim().isEmpty()) {
-                    JSObject result = new JSObject(); result.put("text", text.trim());
-                    notifyListeners("transcription", result);
+                if (processing.compareAndSet(false, true)) {
+                    notifyListeners("status", status("Audio captured. Whisper is processing while the microphone keeps listening…"));
+                    inferenceWorker.execute(() -> {
+                        try {
+                            String text = nativeTranscribe(samples);
+                            if (text != null && !text.trim().isEmpty()) {
+                                JSObject result = new JSObject(); result.put("text", text.trim());
+                                notifyListeners("transcription", result);
+                            } else {
+                                notifyListeners("status", status("Audio captured, but Whisper did not detect clear words. Try saying “A one” slowly."));
+                            }
+                        } catch (Exception e) {
+                            Log.e(TAG, "Whisper transcription failed", e);
+                            notifyListeners("error", status("Whisper transcription failed: " + (e.getMessage() == null ? "unknown error" : e.getMessage())));
+                        } finally {
+                            processing.set(false);
+                        }
+                    });
                 } else {
-                    notifyListeners("status", status("Audio captured, but Whisper did not detect clear words. Try saying “A one” slowly."));
+                    notifyListeners("status", status("Microphone is still listening. Whisper is finishing the previous audio chunk…"));
                 }
             }
         }
@@ -159,6 +175,7 @@ public class NativeWhisperPlugin extends Plugin {
         AudioRecord active = recorder;
         if (active != null) try { active.stop(); } catch (Exception ignored) {}
         worker.shutdownNow();
+        inferenceWorker.shutdownNow();
         if (modelReady) nativeRelease();
         super.handleOnDestroy();
     }

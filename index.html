@@ -9,44 +9,41 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Chess Square Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=22">
+  <link rel="stylesheet" href="./style.css?v=23">
 </head>
 <body>
   <main class="app">
-    <header>
+    <header class="app-header"><div class="header-copy">
       <div class="eyebrow">CHESS TRAINING</div>
       <h1>Square Trainer</h1>
       <p class="sub">Say the square's letter, then its number.</p>
-    </header>
+    </div><button class="menu-button" id="settingsOpen" type="button" aria-label="Open settings" aria-expanded="false">☰</button></header>
 
-    <section class="stats" aria-label="Session statistics">
-      <div><span id="score">0</span><small>Correct</small></div>
-      <div><span id="accuracy">—</span><small>Accuracy</small></div>
-      <div><span id="streak">0</span><small>Streak</small></div>
-    </section>
-
+    <div class="sidebar-backdrop" id="settingsBackdrop"></div>
+    <aside class="settings-sidebar" id="settingsSidebar" aria-label="Training settings" aria-hidden="true">
+      <div class="sidebar-heading"><div><div class="eyebrow">CUSTOMIZE</div><h2>Training settings</h2></div><button class="sidebar-close" id="settingsClose" type="button" aria-label="Close settings">×</button></div>
     <section class="training-options" aria-label="Training options">
       <label>Practice mode<select id="trainingMode"><option value="square">Individual squares</option><option value="rank">Ranks</option><option value="file">Files</option><option value="sequence">Random sequences</option><option value="challenge">60-second challenge</option></select></label>
       <label>Voice practice<select id="trainingDirection"><option value="visual">I name the highlighted square</option><option value="speak">Computer says, I repeat</option></select></label>
       <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
       <div class="challenge-clock" id="challengeValue" aria-live="off">60</div>
     </section>
-
-    <section class="board-wrap">
-      <div class="board-tools">
+      <div class="sidebar-tools"><div class="sidebar-section-title">BOARD</div><div class="board-tools">
         <button class="icon-button" id="flipBtn" type="button" aria-label="Flip board to black side" title="Flip board">↕</button>
         <button class="icon-button" id="coordinatesBtn" type="button" aria-label="Hide board coordinates" title="Hide coordinates" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-        <label class="sr-only" for="timerMode">Time limit per square</label>
-        <select id="timerMode">
-          <option value="10">10 sec</option>
-          <option value="5">5 sec</option>
-          <option value="3">3 sec</option>
-          <option value="0">No timer</option>
-        </select>
-        <div class="timer" role="timer" aria-label="Time remaining">
-          <span id="timerValue">10</span><small id="timerUnit">s</small>
-        </div>
-      </div>
+        <label class="sr-only" for="timerMode">Time limit per square</label><select id="timerMode"><option value="10">10 sec</option><option value="5">5 sec</option><option value="3">3 sec</option><option value="0">No timer</option></select>
+      </div></div><p class="sidebar-note">Change practice and board settings here without leaving the board.</p>
+    </aside>
+    <section class="stats" aria-label="Session statistics">
+      <div><span id="score">0</span><small>Correct</small></div>
+      <div><span id="accuracy">—</span><small>Accuracy</small></div>
+      <div><span id="streak">0</span><small>Streak</small></div>
+    </section>
+
+
+
+    <section class="board-wrap">
+      <div class="timer timer-readout" role="timer" aria-label="Time remaining"><span id="timerValue">10</span><small id="timerUnit">s</small></div>
       <div class="board" id="board" role="img" aria-label="Chessboard with one highlighted square"></div>
     </section>
 
@@ -60,6 +57,6 @@
     <footer>Voice recognition runs on this device. The first download is about 38 MB.</footer>
   </main>
   <script src="./vendor/vosk.js?v=14"></script>
-  <script src="./app.js?v=23"></script>
+  <script src="./app.js?v=24"></script>
 </body>
 </html>

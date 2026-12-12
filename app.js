@@ -96,8 +96,8 @@ function say(text){
  });
 }
 function stopChallenge(){if(challengeTimer){clearInterval(challengeTimer);challengeTimer=null}challengeValueEl?.classList.remove('active')}
-function startChallenge(){
- stopChallenge();challengePausedSeconds=challengeSeconds;challengeEndsAt=Date.now()+challengePausedSeconds*1000;renderTimer(challengePausedSeconds,true);
+function startChallenge(seconds=challengeSeconds){
+ stopChallenge();challengePausedSeconds=seconds;challengeEndsAt=Date.now()+challengePausedSeconds*1000;renderTimer(challengePausedSeconds,true);
  challengeTimer=setInterval(()=>{
   const left=Math.max(0,Math.ceil((challengeEndsAt-Date.now())/1000));renderTimer(left,true);
   if(!left){
@@ -346,7 +346,7 @@ function resumeTraining(){
  if(!active||!paused)return;
  paused=false;enableMoveSound();setStatus('Get ready…');
  runCountdown(()=>{
-  if(currentMode()==='challenge')startChallenge();
+  if(currentMode()==='challenge')startChallenge(challengePausedSeconds);
   if(currentDirection()==='visual'&&!['pair','memory'].includes(currentMode()))void startListening();
   else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else promptTarget();updateRunControls()}
  });updateRunControls();

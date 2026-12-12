@@ -99,26 +99,26 @@ function startRoundTimer(){
     }
   },100);
 }
+function renderTargetHighlight(){
+  document.querySelectorAll('.target-square,.target-band').forEach(el=>el.classList.remove('target-square','target-band'));
+  if(!target||currentDirection()==='speak')return;
+  const mode=currentMode();
+  if(mode==='file'||mode==='rank'){
+    const selector=mode==='file'?`[data-square^="${target[0]}"]`:`[data-square$="${target[1]}"]`;
+    boardEl.querySelectorAll(selector).forEach(el=>el.classList.add('target-band'));
+  }else boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');
+}
 function chooseSquare(){
   const mode=currentMode();
   let next;
   do{next=files[Math.floor(Math.random()*8)]+(Math.floor(Math.random()*8)+1)}while(next===target&&mode!=='sequence');
-  target=next;
-  document.querySelectorAll('.target-square,.target-band').forEach(el=>el.classList.remove('target-square','target-band'));
-  if(mode==='file'||mode==='rank'){
-    const selector=mode==='file'?`[data-square^="${target[0]}"]`:`[data-square$="${target[1]}"]`;
-    boardEl.querySelectorAll(selector).forEach(el=>el.classList.add('target-band'));
-  }else{
-    const cell=boardEl.querySelector(`[data-square="${target}"]`);if(cell)cell.classList.add('target-square');
-  }
-  startRoundTimer();promptTarget();
+  target=next;renderTargetHighlight();startRoundTimer();promptTarget();
 }
 function nextSequenceItem(){
   if(!active)return;
   if(sequenceIndex>=sequence.length){streak++;updateStats();setStatus('Sequence completed!','good');window.setTimeout(()=>{if(active)beginSequence()},450);return}
   target=sequence[sequenceIndex];
-  document.querySelectorAll('.target-square').forEach(el=>el.classList.remove('target-square'));
-  boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square');
+  renderTargetHighlight();
   if(currentDirection()==='speak')promptTarget();
   setStatus(`Sequence ${sequenceIndex+1} of ${sequence.length}: say the square.`);
 }
@@ -292,7 +292,7 @@ buildBoard();updateModeUI();
 startBtn.addEventListener('click',start);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else chooseSquare()}});
 modeEl?.addEventListener('change',()=>{updateModeUI();if(active){if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else chooseSquare()}});
-directionEl?.addEventListener('change',()=>{if(active)promptTarget()});
+directionEl?.addEventListener('change',()=>{renderTargetHighlight();if(active)promptTarget()});
 coordinatesBtn.addEventListener('click',()=>{
   showCoordinates=!showCoordinates;
   buildBoard();
@@ -303,7 +303,7 @@ coordinatesBtn.addEventListener('click',()=>{
 });
 flipBtn.addEventListener('click',()=>{
   inverted=!inverted;buildBoard();
-  if(target){if(currentMode()==='file'||currentMode()==='rank'){const selector=currentMode()==='file'?`[data-square^="${target[0]}"]`:`[data-square$="${target[1]}"]`;boardEl.querySelectorAll(selector).forEach(el=>el.classList.add('target-band'))}else boardEl.querySelector(`[data-square="${target}"]`)?.classList.add('target-square')}
+  renderTargetHighlight();
   flipBtn.setAttribute('aria-label',inverted?'Flip board to white side':'Flip board to black side');
 });
 timerModeEl.addEventListener('change',startRoundTimer);

@@ -127,11 +127,17 @@ public class NativeWhisperPlugin extends Plugin {
             double energy = 0;
             float[] samples = new float[offset];
             for (int i = 0; i < offset; i++) { samples[i] = pcm[i] / 32768.0f; energy += samples[i] * samples[i]; }
-            if (offset > 0 && Math.sqrt(energy / offset) > 0.008) {
+            double rms = offset > 0 ? Math.sqrt(energy / offset) : 0;
+            JSObject level = new JSObject();
+            level.put("message", rms > 0.003 ? "Microphone is capturing speech. Processing audio…" : "Microphone is active. Speak clearly toward the phone.");
+            notifyListeners("status", level);
+            if (offset > 0 && rms > 0.003) {
                 String text = nativeTranscribe(samples);
                 if (text != null && !text.trim().isEmpty()) {
                     JSObject result = new JSObject(); result.put("text", text.trim());
                     notifyListeners("transcription", result);
+                } else {
+                    notifyListeners("status", status("Audio captured, but Whisper did not detect clear words. Try saying “A one” slowly."));
                 }
             }
         }

@@ -888,7 +888,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  border-radius:0;
  background:transparent;
  color:#101820;
- font-size:clamp(36px,11vw,66px);
+ font-size:clamp(22px,6vw,34px);
  font-weight:950;
  line-height:1;
  letter-spacing:.025em;

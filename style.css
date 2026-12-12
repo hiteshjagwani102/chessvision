@@ -59,3 +59,46 @@ footer{text-align:center;color:#64758c;font-size:11px;line-height:1.4;margin:0 8
   .controls{gap:6px;padding:4px}
   .controls .icon-button{width:46px;height:46px;min-width:46px}
 }
+
+/* Coordinate visibility and player-side edge markers. */
+.board{position:relative}
+.board:before,.board:after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  height:4px;
+  z-index:5;
+  pointer-events:none;
+}
+.board:before{top:0}
+.board:after{bottom:0}
+.board.white-bottom:before{background:#171a20}
+.board.white-bottom:after{background:#f7f7f4}
+.board.black-bottom:before{background:#f7f7f4}
+.board.black-bottom:after{background:#171a20}
+.board.coordinates-hidden .file-label,
+.board.coordinates-hidden .rank-label{display:none}
+.board-tools .icon-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  width:44px;
+  min-width:44px;
+  flex:0 0 44px;
+}
+.board-tools .icon-button svg{
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+@media(max-width:380px){
+  .board-tools{gap:7px}
+  .board-tools .icon-button{width:40px;min-width:40px;flex-basis:40px}
+  .board-tools select{padding:10px 8px;font-size:13px}
+}

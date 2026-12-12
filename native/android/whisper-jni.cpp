@@ -34,7 +34,8 @@ Java_com_hiteshjagwani102_chessvision_NativeWhisperPlugin_nativeTranscribe(JNIEn
     params.n_threads = 4;
     params.no_context = true;
     params.single_segment = true;
-    params.no_speech_thold = 0.6f;
+    params.no_speech_thold = 0.25f;
+    params.initial_prompt = "Chessboard coordinates. The speaker is naming one square using a letter A through H followed by a number one through eight. Possible answers include A1, B2, C3, D4, E5, F6, G7, and H8.";
     params.suppress_blank = true;
     int rc = whisper_full(g_ctx, params, samples, n);
     env->ReleaseFloatArrayElements(audio, samples, JNI_ABORT);

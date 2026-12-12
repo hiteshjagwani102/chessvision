@@ -346,7 +346,14 @@ jobs:
                       for (String word : file) grammar.put(word);
                       for (String[] rank : ranks) {
                           for (String f : file) {
-                              for (String r : rank) grammar.put(f + " " + r);
+                              for (String r : rank) {
+                                  String square = f + " " + r;
+                                  grammar.put(square);
+                                  grammar.put("square " + square);
+                                  grammar.put("the square " + square);
+                                  grammar.put("the square is " + square);
+                                  grammar.put("file " + f + " rank " + r);
+                              }
                           }
                       }
                   }

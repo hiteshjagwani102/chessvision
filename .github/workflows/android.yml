@@ -79,7 +79,7 @@ jobs:
           (res/'mipmap-anydpi-v26/ic_launcher_round.xml').write_text(adaptive)
           values=res/'values'; values.mkdir(parents=True,exist_ok=True)
           colors=values/'ic_launcher_background.xml'
-          colors.write_text('''<resources><color name="ic_launcher_background">#080d17</color></resources>''')
+          colors.write_text('''<resources><color name="ic_launcher_background">#ffffff</color></resources>''')
           strings=values/'strings.xml'
           content=strings.read_text() if strings.exists() else '<resources></resources>'
           if re.search(r'<string name="app_name">.*?</string>',content):

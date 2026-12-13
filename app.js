@@ -115,11 +115,12 @@ function say(text){
  const nativeTTS=window.Capacitor?.Plugins?.NativeTTS;
  if(!nativeTTS){
    setStatus('Android text-to-speech is available in the installed Android app.','bad');
-   return;
+   return Promise.reject(new Error('Native Android speech is unavailable.'));
  }
- nativeTTS.speak({text:String(text),language:'en-IN',rate:.88}).catch(error=>{
+ return nativeTTS.speak({text:String(text),language:'en-IN',rate:.88}).catch(error=>{
    console.error('Native Android speech output failed.',error);
    setStatus('Android text-to-speech failed. Check that a system TTS engine and English voice are installed in Android settings.','bad');
+   throw error;
  });
 }
 function stopChallenge(){if(challengeTimer){clearInterval(challengeTimer);challengeTimer=null}challengeValueEl?.classList.remove('active')}
@@ -155,7 +156,7 @@ function announceText(text){
 }
 function announceMove(){announceText(pieceNotation())}
 function pieceStatus(){setStatus('')}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')announceText(`${target[0].toUpperCase()}${target[1]}`);say(spoken)}else lastSpokenTarget=''}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')say(spoken).then(()=>announceText(`${target[0].toUpperCase()}${target[1]}`)).catch(()=>{});else say(spoken)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';

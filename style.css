@@ -1192,11 +1192,10 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 }
 
 
-/* Ensure the orientation strip paints above the board's drop shadow. */
+/* Keep the white orientation strip below the settings drawer/backdrop. */
 .board-stage > .board-bottom-border{
   position:relative!important;
-  z-index:100!important;
-  isolation:isolate;
+  z-index:1!important;
   background:#ffffff!important;
   background-color:#ffffff!important;
   box-shadow:none!important;

@@ -903,7 +903,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  visibility:visible;
  transform:translate(-50%,-50%) scale(1);
  transition:none;
- animation:move-announcement-fade .9s ease-out forwards;
+ animation:move-announcement-fade .9s ease-out .2s both;
 }
 .move-announcement.is-leaving{
  opacity:0;

@@ -908,6 +908,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  opacity:0;
  visibility:hidden;
  transform:translate(-50%,-50%) scale(.55);
+ transition:opacity .1s linear,transform .1s ease-out,visibility 0s;
 }
 @media(prefers-reduced-motion:reduce){
  .move-announcement{transition:none}

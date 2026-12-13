@@ -1169,3 +1169,24 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
   filter:none!important;
   mix-blend-mode:normal!important;
 }
+
+
+/* Orientation marker: pure white, below the board for White-at-bottom,
+   and above it when the board is flipped to Black-at-bottom. */
+.board.white-bottom::before,
+.board.white-bottom::after,
+.board.black-bottom::before,
+.board.black-bottom::after{
+  display:none!important;
+}
+.board-stage > .board-bottom-border{
+  background:#fff!important;
+  background-color:#fff!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  filter:none!important;
+}
+.board.black-bottom + .board-bottom-border{
+  order:-1;
+}

@@ -888,8 +888,8 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  border-radius:0;
  background:transparent;
  color:#747b86;
- font-size:clamp(38px,10vw,60px);
- font-weight:950;
+ font-size:clamp(44px,12vw,70px);
+ font-weight:1000;
  line-height:1;
  letter-spacing:.025em;
  text-align:center;
@@ -899,7 +899,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  transition:opacity 1.15s ease-out,transform 1.15s cubic-bezier(.2,.75,.25,1),visibility 0s linear 1.15s;
 }
 .move-announcement.is-visible{
- opacity:.7;
+ opacity:.9;
  visibility:visible;
  transform:translate(-50%,-50%) scale(1);
  transition:none;

@@ -153,13 +153,23 @@ jobs:
                       }
                   }
                   tts.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
-                  int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "chessvision-" + System.nanoTime());
+                  String utteranceId = "chessvision-" + System.nanoTime();
+                  tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                      @Override public void onStart(String id) {
+                          if (utteranceId.equals(id)) {
+                              JSObject response = new JSObject();
+                              response.put("started", true);
+                              call.resolve(response);
+                          }
+                      }
+                      @Override public void onDone(String id) {}
+                      @Override public void onError(String id) {
+                          if (utteranceId.equals(id)) call.reject("Android text-to-speech failed while starting the utterance.");
+                      }
+                  });
+                  int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
                   if (result == TextToSpeech.ERROR) {
                       call.reject("Android text-to-speech could not start. Check the installed TTS engine.");
-                  } else {
-                      JSObject response = new JSObject();
-                      response.put("started", true);
-                      call.resolve(response);
                   }
               }
 

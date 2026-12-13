@@ -1190,3 +1190,14 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
 .board.black-bottom + .board-bottom-border{
   order:-1;
 }
+
+
+/* Ensure the orientation strip paints above the board's drop shadow. */
+.board-stage > .board-bottom-border{
+  position:relative!important;
+  z-index:100!important;
+  isolation:isolate;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  box-shadow:none!important;
+}

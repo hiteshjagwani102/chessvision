@@ -31,7 +31,7 @@ const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
-let sessionStartedAt=0, sessionSaved=true, promptStartedAt=0, responseTimes=[], pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
+let sessionStartedAt=0, sessionSaved=true, sessionMode='', promptStartedAt=0, responseTimes=[], pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[], partialAnswerTimer=null, partialAnswerCandidate='', restartListeningAfterFeedback=false;
 const modeLabels={square:'Individual squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
 const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Read the move shown on screen, then tap the correct destination square.'};
@@ -59,12 +59,12 @@ function saveProgressSession(){
  sessionSaved=true;
  const progress=readProgress(),duration=Math.max(0,Math.round((Date.now()-sessionStartedAt)/1000));
  const avgResponseMs=responseTimes.length?Math.round(responseTimes.reduce((sum,value)=>sum+value,0)/responseTimes.length):0;
- const record={date:new Date().toISOString(),mode:currentMode(),correct:score,attempts,accuracy:attempts?Math.round(score/attempts*100):0,durationSeconds:duration,avgResponseMs};
+ const record={date:new Date().toISOString(),mode:sessionMode||currentMode(),correct:score,attempts,accuracy:attempts?Math.round(score/attempts*100):0,durationSeconds:duration,avgResponseMs};
  progress.totalSessions=(progress.totalSessions||0)+1;progress.totalCorrect=(progress.totalCorrect||0)+score;
  progress.totalAttempts=(progress.totalAttempts||0)+attempts;progress.bestStreak=Math.max(progress.bestStreak||0,streak);
  progress.totalResponseMs=(progress.totalResponseMs||0)+responseTimes.reduce((sum,value)=>sum+value,0);
  progress.totalResponses=(progress.totalResponses||0)+responseTimes.length;
- if(currentMode()==='challenge')progress.bestChallengeScore=Math.max(progress.bestChallengeScore||0,score);
+ if((sessionMode||currentMode())==='challenge')progress.bestChallengeScore=Math.max(progress.bestChallengeScore||0,score);
  progress.history=[record,...(progress.history||[])].slice(0,30);
  try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress))}catch(error){console.warn('Could not save progress',error)}
 }
@@ -481,7 +481,7 @@ function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
  boardEl.classList.add('game-initializing');
- enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;updateStats();
+ enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;sessionMode=currentMode();updateStats();
  nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
 }
 function pauseTraining(){
@@ -615,7 +615,7 @@ buildBoard();updateModeUI();coordinatesBtn.setAttribute('aria-pressed',String(sh
 startBtn.addEventListener('click',start);
 stopBtn.addEventListener('click',stopTraining);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare()}});
-modeEl?.addEventListener('change',()=>{saveSettings();updateModeUI();if(active&&!paused){clearModeTimers();if(currentMode()==='challenge')startChallenge();else stopChallenge();if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare();if(['pair','memory','piece'].includes(currentMode())&&listening){disconnectMicrophone();listening=false}else if(!['pair','memory','piece'].includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening()}});
+modeEl?.addEventListener('change',()=>{if(active)stopTraining();saveSettings();updateModeUI();score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;pairSequence=[];pairIndex=0;memorySequence=[];memoryIndex=0;updateStats();setStatus('New mode selected. Tap Start to begin a new game.');});
 directionEl?.addEventListener('change',()=>{saveSettings();renderTargetHighlight();if(active&&!paused){promptTarget();if(currentMode()!=='piece'&&currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
 voiceSelectEl?.addEventListener('change',()=>{saveSettings();window.Capacitor?.Plugins?.NativeTTS?.setVoice?.({name:voiceSelectEl.value}).catch?.(error=>console.warn('Could not change TTS voice',error));if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{

@@ -903,12 +903,17 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  visibility:visible;
  transform:translate(-50%,-50%) scale(1);
  transition:none;
+ animation:move-announcement-fade .9s ease-out forwards;
 }
 .move-announcement.is-leaving{
  opacity:0;
  visibility:hidden;
  transform:translate(-50%,-50%) scale(.55);
- transition:opacity .1s linear,transform .1s ease-out,visibility 0s;
+ transition:none;
+}
+@keyframes move-announcement-fade{
+ 0%{opacity:.9;transform:translate(-50%,-50%) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(.55)}
 }
 @media(prefers-reduced-motion:reduce){
  .move-announcement{transition:none}

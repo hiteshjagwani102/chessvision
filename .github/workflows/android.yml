@@ -258,8 +258,14 @@ jobs:
           PACKAGE_DIR='android/app/src/main/java/com/hiteshjagwani102/chessvision'
           cat > "$PACKAGE_DIR/NativeVoskPlugin.java" <<'JAVA'
           package com.hiteshjagwani102.chessvision;
-
+          
           import android.Manifest;
+          import android.media.AudioFormat;
+          import android.media.AudioRecord;
+          import android.media.MediaRecorder;
+          import android.media.audiofx.AutomaticGainControl;
+          import android.media.audiofx.NoiseSuppressor;
+          import android.media.audiofx.AcousticEchoCanceler;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
@@ -272,21 +278,24 @@ jobs:
           import org.json.JSONObject;
           import org.vosk.Model;
           import org.vosk.Recognizer;
-          import org.vosk.android.RecognitionListener;
-          import org.vosk.android.SpeechService;
           import org.vosk.android.StorageService;
-
+          
           @CapacitorPlugin(name = "NativeSpeech", permissions = {
               @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
           })
           public class NativeVoskPlugin extends Plugin {
+              private static final int SAMPLE_RATE = 16000;
               private Model model;
               private Recognizer recognizer;
-              private SpeechService speechService;
-              private boolean loading = false;
-              private boolean active = false;
+              private AudioRecord audioRecord;
+              private NoiseSuppressor noiseSuppressor;
+              private AutomaticGainControl gainControl;
+              private AcousticEchoCanceler echoCanceler;
+              private Thread captureThread;
+              private volatile boolean loading = false;
+              private volatile boolean active = false;
               private PluginCall pendingCall;
-
+          
               @PluginMethod
               public void start(PluginCall call) {
                   if (getPermissionState("microphone") != PermissionState.GRANTED) {
@@ -295,16 +304,20 @@ jobs:
                   }
                   startWithModel(call);
               }
-
+          
               @PermissionCallback
               private void permissionResult(PluginCall call) {
                   if (getPermissionState("microphone") == PermissionState.GRANTED) startWithModel(call);
                   else call.reject("Microphone permission is required for voice practice.");
               }
-
+          
               private void startWithModel(PluginCall call) {
-                  if (active && speechService != null) { call.resolve(); return; }
-                  if (model != null) { startRecognition(call); return; }
+                  if (active) { call.resolve(); return; }
+                  if (model != null) {
+                      try { startCapture(call); }
+                      catch (Exception e) { call.reject("Could not start microphone capture: " + e.getMessage()); }
+                      return;
+                  }
                   if (loading) {
                       call.reject("Vosk is still loading. Please wait a moment and press Start again.");
                       return;
@@ -313,27 +326,27 @@ jobs:
                   pendingCall = call;
                   emitStatus("Loading the offline Vosk speech model…");
                   StorageService.unpack(getContext(), "model", "model",
-                      (loadedModel) -> {
+                      loadedModel -> {
                           loading = false;
+                          model = loadedModel;
+                          PluginCall waiting = pendingCall;
+                          pendingCall = null;
                           try {
-                              model = loadedModel;
-                              startRecognition(pendingCall);
+                              startCapture(waiting);
                           } catch (Exception e) {
-                              PluginCall waiting = pendingCall;
-                              pendingCall = null;
-                              if (waiting != null) waiting.reject("Could not load the Vosk model: " + e.getMessage());
-                              emitError("Could not load the offline speech model.");
+                              if (waiting != null) waiting.reject("Could not start Vosk: " + e.getMessage());
+                              emitError("Could not start the offline microphone.");
                           }
                       },
-                      (exception) -> {
+                      exception -> {
                           loading = false;
                           PluginCall waiting = pendingCall;
                           pendingCall = null;
                           if (waiting != null) waiting.reject("Could not unpack the offline Vosk model: " + exception.getMessage());
-                          emitError("Could not prepare the offline Vosk model.");
+                          emitError("Could not prepare the offline speech model.");
                       });
               }
-
+          
               private String squareGrammar() throws Exception {
                   String[][] files = {
                       {"a", "alpha", "ay", "aye"}, {"b", "bravo", "bee"},
@@ -365,103 +378,163 @@ jobs:
                   grammar.put("[unk]");
                   return grammar.toString();
               }
-
-              private void startRecognition(PluginCall call) {
+          
+              private void startCapture(PluginCall call) throws Exception {
+                  if (recognizer != null) { recognizer.close(); recognizer = null; }
+                  recognizer = new Recognizer(model, SAMPLE_RATE, squareGrammar());
+                  int minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE,
+                      AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                  if (minBuffer <= 0) throw new IllegalStateException("Android returned an invalid microphone buffer size.");
+                  int bufferBytes = Math.max(minBuffer, 8192);
+                  audioRecord = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                      SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT, bufferBytes);
+                  if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+                      audioRecord.release();
+                      audioRecord = null;
+                      throw new IllegalStateException("Android could not initialize the microphone.");
+                  }
+          
+                  boolean noiseReduction = false;
+                  boolean automaticGain = false;
+                  boolean echoCancellation = false;
+                  int sessionId = audioRecord.getAudioSessionId();
                   try {
-                      if (recognizer == null) recognizer = new Recognizer(model, 16000.0f, squareGrammar());
-                      speechService = new SpeechService(recognizer, 16000.0f);
-                      speechService.startListening(new RecognitionListener() {
-                          @Override public void onPartialResult(String hypothesis) {
-                              String text = extract(hypothesis, "partial");
-                              if (!text.isEmpty()) {
-                                  JSObject data = new JSObject();
-                                  data.put("text", text);
-                                  notifyListeners("partial", data);
+                      if (NoiseSuppressor.isAvailable()) {
+                          noiseSuppressor = NoiseSuppressor.create(sessionId);
+                          if (noiseSuppressor != null) noiseReduction = noiseSuppressor.setEnabled(true) == android.media.audiofx.AudioEffect.SUCCESS;
+                      }
+                  } catch (Exception ignored) {}
+                  try {
+                      if (AutomaticGainControl.isAvailable()) {
+                          gainControl = AutomaticGainControl.create(sessionId);
+                          if (gainControl != null) automaticGain = gainControl.setEnabled(true) == android.media.audiofx.AudioEffect.SUCCESS;
+                      }
+                  } catch (Exception ignored) {}
+                  try {
+                      if (AcousticEchoCanceler.isAvailable()) {
+                          echoCanceler = AcousticEchoCanceler.create(sessionId);
+                          if (echoCanceler != null) echoCancellation = echoCanceler.setEnabled(true) == android.media.audiofx.AudioEffect.SUCCESS;
+                      }
+                  } catch (Exception ignored) {}
+          
+                  audioRecord.startRecording();
+                  active = true;
+                  emitStatus("Noise handling ready · suppression " + (noiseReduction ? "on" : "device-managed")
+                      + " · volume control " + (automaticGain ? "on" : "device-managed"));
+                  final short[] pcm = new short[4096];
+                  captureThread = new Thread(() -> {
+                      try {
+                          while (active) {
+                              AudioRecord source = audioRecord;
+                              if (source == null) break;
+                              int read = source.read(pcm, 0, pcm.length);
+                              if (read > 0 && active) {
+                                  byte[] bytes = new byte[read * 2];
+                                  for (int i = 0; i < read; i++) {
+                                      bytes[i * 2] = (byte) (pcm[i] & 0xff);
+                                      bytes[i * 2 + 1] = (byte) ((pcm[i] >> 8) & 0xff);
+                                  }
+                                  if (recognizer.acceptWaveForm(bytes, bytes.length)) {
+                                      emitTranscription(recognizer.getResult());
+                                  } else {
+                                      emitPartial(recognizer.getPartialResult());
+                                  }
+                              } else if (read < 0 && active) {
+                                  emitError("Android microphone capture failed (" + read + ").");
+                                  break;
                               }
                           }
-                          @Override public void onResult(String hypothesis) { emitTranscription(hypothesis); }
-                          @Override public void onFinalResult(String hypothesis) {}
-                          @Override public void onError(Exception exception) {
-                              if (active) emitError("Vosk microphone error: " + exception.getMessage());
-                          }
-                          @Override public void onTimeout() {
-                              
-                          }
-                      });
-                      active = true;
-                      PluginCall waiting = pendingCall != null ? pendingCall : call;
-                      pendingCall = null;
-                      if (waiting != null) waiting.resolve();
-                      emitStatus("Vosk is listening offline. Say a chess square.");
-                  } catch (Exception e) {
-                      active = false;
-                      PluginCall waiting = pendingCall != null ? pendingCall : call;
-                      pendingCall = null;
-                      if (waiting != null) waiting.reject("Could not start Vosk: " + e.getMessage());
-                  }
+                      } catch (Exception e) {
+                          if (active) emitError("Vosk audio processing failed: " + e.getMessage());
+                      }
+                  }, "ChessVision-Vosk-Audio");
+                  captureThread.start();
+                  if (call != null) call.resolve();
               }
-
+          
               private String extract(String json, String key) {
                   try { return new JSONObject(json).optString(key, "").trim(); }
                   catch (Exception ignored) { return ""; }
               }
-
-              private void emitTranscription(String json) {
-                  String text = extract(json, "text");
+          
+              private void emitPartial(String json) {
+                  String text = extract(json, "partial");
                   if (!text.isEmpty()) {
                       JSObject data = new JSObject();
                       data.put("text", text);
-                      double confidence = 0.0;
-                      int words = 0;
-                      try {
-                          JSONObject result = new JSONObject(json);
-                          JSONArray items = result.optJSONArray("result");
-                          if (items != null && items.length() > 0) {
-                              double total = 0.0;
-                              for (int i = 0; i < items.length(); i++) {
-                                  JSONObject item = items.optJSONObject(i);
-                                  if (item != null && item.has("conf")) { total += item.optDouble("conf", 0.0); words++; }
-                              }
-                              if (words > 0) confidence = total / words;
-                          }
-                      } catch (Exception ignored) {}
-                      data.put("confidence", confidence);
-                      notifyListeners("transcription", data);
+                      notifyListeners("partial", data);
                   }
               }
-
+          
+              private void emitTranscription(String json) {
+                  String text = extract(json, "text");
+                  if (text.isEmpty()) return;
+                  JSObject data = new JSObject();
+                  data.put("text", text);
+                  double confidence = 0.0;
+                  int words = 0;
+                  try {
+                      JSONObject result = new JSONObject(json);
+                      JSONArray items = result.optJSONArray("result");
+                      if (items != null) {
+                          double total = 0.0;
+                          for (int i = 0; i < items.length(); i++) {
+                              JSONObject item = items.optJSONObject(i);
+                              if (item != null && item.has("conf")) {
+                                  total += item.optDouble("conf", 0.0);
+                                  words++;
+                              }
+                          }
+                          if (words > 0) confidence = total / words;
+                      }
+                  } catch (Exception ignored) {}
+                  data.put("confidence", confidence);
+                  notifyListeners("transcription", data);
+              }
+          
               private void emitStatus(String message) {
                   JSObject data = new JSObject();
                   data.put("message", message);
                   notifyListeners("status", data);
               }
-
+          
               private void emitError(String message) {
                   JSObject data = new JSObject();
                   data.put("message", message);
                   notifyListeners("error", data);
               }
-
+          
+              private void stopCapture() {
+                  active = false;
+                  AudioRecord source = audioRecord;
+                  if (source != null) {
+                      try { source.stop(); } catch (Exception ignored) {}
+                  }
+                  Thread thread = captureThread;
+                  if (thread != null && thread != Thread.currentThread()) {
+                      try { thread.join(700); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                  }
+                  captureThread = null;
+                  if (source != null) {
+                      try { source.release(); } catch (Exception ignored) {}
+                      audioRecord = null;
+                  }
+                  if (noiseSuppressor != null) { try { noiseSuppressor.release(); } catch (Exception ignored) {} noiseSuppressor = null; }
+                  if (gainControl != null) { try { gainControl.release(); } catch (Exception ignored) {} gainControl = null; }
+                  if (echoCanceler != null) { try { echoCanceler.release(); } catch (Exception ignored) {} echoCanceler = null; }
+                  if (recognizer != null) { recognizer.close(); recognizer = null; }
+              }
+          
               @PluginMethod
               public void stop(PluginCall call) {
-                  active = false;
-                  if (speechService != null) {
-                      speechService.cancel();
-                      speechService.shutdown();
-                      speechService = null;
-                  }
-                  if (recognizer != null) {
-                      recognizer.close();
-                      recognizer = null;
-                  }
-                  call.resolve();
+                  stopCapture();
+                  if (call != null) call.resolve();
               }
-
+          
               @Override
               protected void handleOnDestroy() {
-                  active = false;
-                  if (speechService != null) { speechService.cancel(); speechService.shutdown(); speechService = null; }
-                  if (recognizer != null) { recognizer.close(); recognizer = null; }
+                  stopCapture();
                   if (model != null) { model.close(); model = null; }
                   super.handleOnDestroy();
               }

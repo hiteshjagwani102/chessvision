@@ -151,7 +151,7 @@ function announceText(text){
    overlay.classList.remove('is-leaving');
    moveAnnouncementTimer=null;
   },1200);
- },650);
+ },900);
 }
 function announceMove(){announceText(pieceNotation())}
 function pieceStatus(){setStatus('')}

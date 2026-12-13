@@ -887,7 +887,7 @@ button:focus-visible,select:focus-visible,.themed-select-trigger:focus-visible{
  border:0;
  border-radius:0;
  background:transparent;
- color:#747b86;
+ color:#555d68;
  font-size:clamp(44px,12vw,70px);
  font-weight:1000;
  line-height:1;

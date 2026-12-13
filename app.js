@@ -25,12 +25,13 @@ const progressScreen=document.getElementById('progressScreen');
 const progressClose=document.getElementById('progressClose');
 const progressSummary=document.getElementById('progressSummary');
 const progressHistory=document.getElementById('progressHistory');
+const progressTrend=document.getElementById('progressTrend');
 const files='abcdefgh';
 const FILE_PRONUNCIATIONS=[['a','alpha','ay','aye','hey','eh'],['b','bravo','bee','be'],['c','charlie','cee','see','sea'],['d','delta','dee'],['e','echo','ee'],['f','foxtrot','ef','eff'],['g','golf','gee'],['h','hotel','aitch']];
 const RANK_PRONUNCIATIONS=[['one','won'],['two','to','too'],['three','tree'],['four','for'],['five'],['six'],['seven'],['eight','ate']];
 const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(fileNames=>fileNames),...RANK_PRONUNCIATIONS.flatMap(rankNames=>rankNames),...FILE_PRONUNCIATIONS.flatMap(fileNames=>RANK_PRONUNCIATIONS.flatMap((rankNames,rankIndex)=>fileNames.flatMap(fileName=>[...rankNames.map(rankName=>`${fileName} ${rankName}`),`${fileName}${rankIndex+1}`])))])]);
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
-let sessionStartedAt=0, sessionSaved=true, pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
+let sessionStartedAt=0, sessionSaved=true, promptStartedAt=0, responseTimes=[], pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[], partialAnswerTimer=null, partialAnswerCandidate='', restartListeningAfterFeedback=false;
 const modeLabels={square:'Individual squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
 const modeDescriptions={square:'Name the highlighted square.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Read the move shown on screen, then tap the correct destination square.'};
@@ -52,14 +53,17 @@ function restoreSettings(){
  return saved;
 }
 const savedSettings=restoreSettings();
-function readProgress(){return readStored(PROGRESS_KEY,{totalSessions:0,totalCorrect:0,totalAttempts:0,bestStreak:0,bestChallengeScore:0,history:[]})}
+function readProgress(){return readStored(PROGRESS_KEY,{totalSessions:0,totalCorrect:0,totalAttempts:0,bestStreak:0,bestChallengeScore:0,totalResponseMs:0,totalResponses:0,history:[]})}
 function saveProgressSession(){
  if(sessionSaved||!sessionStartedAt)return;
  sessionSaved=true;
  const progress=readProgress(),duration=Math.max(0,Math.round((Date.now()-sessionStartedAt)/1000));
- const record={date:new Date().toISOString(),mode:currentMode(),correct:score,attempts,accuracy:attempts?Math.round(score/attempts*100):0,durationSeconds:duration};
+ const avgResponseMs=responseTimes.length?Math.round(responseTimes.reduce((sum,value)=>sum+value,0)/responseTimes.length):0;
+ const record={date:new Date().toISOString(),mode:currentMode(),correct:score,attempts,accuracy:attempts?Math.round(score/attempts*100):0,durationSeconds:duration,avgResponseMs};
  progress.totalSessions=(progress.totalSessions||0)+1;progress.totalCorrect=(progress.totalCorrect||0)+score;
  progress.totalAttempts=(progress.totalAttempts||0)+attempts;progress.bestStreak=Math.max(progress.bestStreak||0,streak);
+ progress.totalResponseMs=(progress.totalResponseMs||0)+responseTimes.reduce((sum,value)=>sum+value,0);
+ progress.totalResponses=(progress.totalResponses||0)+responseTimes.length;
  if(currentMode()==='challenge')progress.bestChallengeScore=Math.max(progress.bestChallengeScore||0,score);
  progress.history=[record,...(progress.history||[])].slice(0,30);
  try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress))}catch(error){console.warn('Could not save progress',error)}
@@ -67,8 +71,30 @@ function saveProgressSession(){
 function renderProgress(){
  const p=readProgress(),accuracy=p.totalAttempts?Math.round(p.totalCorrect/p.totalAttempts*100):0;
  progressSummary.innerHTML='';
- const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],['Best streak',p.bestStreak||0],['Best challenge',p.bestChallengeScore||0]];
+ const averageResponse=p.totalResponses?((p.totalResponseMs||0)/p.totalResponses/1000).toFixed(1)+'s':'—';
+ const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],['Best streak',p.bestStreak||0],['Best challenge',p.bestChallengeScore||0],['Avg. response',averageResponse]];
  stats.forEach(([label,value])=>{const card=document.createElement('div');card.className='progress-stat';const number=document.createElement('strong');number.textContent=value;const caption=document.createElement('small');caption.textContent=label;card.append(number,caption);progressSummary.appendChild(card)});
+ progressTrend.replaceChildren();
+ const now=new Date(),days=[];
+ for(let offset=6;offset>=0;offset--){
+  const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset);
+  const key=day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
+  const records=(p.history||[]).filter(item=>{const d=new Date(item.date);return d.getFullYear()===day.getFullYear()&&d.getMonth()===day.getMonth()&&d.getDate()===day.getDate()});
+  const correct=records.reduce((sum,item)=>sum+(item.correct||0),0),total=records.reduce((sum,item)=>sum+(item.attempts||0),0);
+  days.push({key,label:day.toLocaleDateString(undefined,{weekday:'short'}),correct,total,accuracy:total?Math.round(correct/total*100):0});
+ }
+ const trendTitle=document.createElement('div');trendTitle.className='progress-trend-caption';trendTitle.textContent='Daily accuracy';progressTrend.appendChild(trendTitle);
+ const bars=document.createElement('div');bars.className='progress-bars';
+ days.forEach(day=>{
+  const column=document.createElement('div');column.className='progress-day';
+  const value=document.createElement('strong');value.textContent=day.total?day.accuracy+'%':'—';
+  const track=document.createElement('div');track.className='progress-bar-track';
+  const fill=document.createElement('div');fill.className='progress-bar-fill';fill.style.height=(day.total?Math.max(5,day.accuracy):0)+'%';track.appendChild(fill);
+  const label=document.createElement('small');label.textContent=day.label;
+  column.title=day.total?day.correct+' correct from '+day.total+' attempts':'No completed sessions';
+  column.append(value,track,label);bars.appendChild(column);
+ });
+ progressTrend.appendChild(bars);
  progressHistory.innerHTML='';
  if(!p.history?.length){const empty=document.createElement('p');empty.className='progress-empty';empty.textContent='No completed sessions yet. Finish a practice session to see your history here.';progressHistory.appendChild(empty);return}
  p.history.forEach(item=>{
@@ -292,12 +318,13 @@ function chooseSquare(){
   const mode=currentMode();
   let next;
   do{next=files[Math.floor(Math.random()*8)]+(Math.floor(Math.random()*8)+1)}while(next===target&&mode!=='sequence');
-  target=next;renderTargetHighlight();startRoundTimer();promptTarget();
+  target=next;promptStartedAt=Date.now();renderTargetHighlight();startRoundTimer();promptTarget();
 }
 function nextSequenceItem(){
   if(!active)return;
   if(sequenceIndex>=sequence.length){streak++;updateStats();setStatus('Sequence completed!','good');window.setTimeout(()=>{if(active)beginSequence()},450);return}
   target=sequence[sequenceIndex];
+  promptStartedAt=Date.now();
   renderTargetHighlight();
   if(currentDirection()==='speak')promptTarget();
   setStatus(`Sequence ${sequenceIndex+1} of ${sequence.length}: say the square.`);
@@ -349,6 +376,7 @@ function checkAnswer(raw){
   const value=parseAnswer(raw,mode);
   if(!value){setStatus(mode==='file'?'Say a file from A to H.':mode==='rank'?'Say a number from one to eight.':'Say the square clearly, for example A one.','bad');return}
   attempts++;
+  if(promptStartedAt){responseTimes.push(Math.max(0,Date.now()-promptStartedAt));promptStartedAt=0;}
   const expected=mode==='file'?target[0]:mode==='rank'?target[1]:target;
   if(value===expected){
     const restartSpeech=listening&&currentDirection()==='visual';
@@ -453,7 +481,7 @@ function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
  boardEl.classList.add('game-initializing');
- enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;updateStats();
+ enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;updateStats();
  nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
 }
 function pauseTraining(){
@@ -494,7 +522,7 @@ async function loadRecognizer(){
    plugin.addListener('transcription',event=>{
      if(!active||paused||answerFeedbackActive||!event?.text)return;
      const confidence=Number(event.confidence);
-     if(Number.isFinite(confidence)&&confidence>0&&confidence<0.55){
+     if(Number.isFinite(confidence)&&confidence>0&&confidence<0.62){
        setStatus('Speech unclear. Please say the square again.','bad');
        return;
      }

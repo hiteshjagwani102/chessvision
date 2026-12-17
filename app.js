@@ -156,7 +156,7 @@ function announceText(text){
 }
 function announceMove(){announceText(pieceNotation())}
 function pieceStatus(){setStatus('')}
-function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')say(spoken).then(()=>announceText(`${target[0].toUpperCase()}${target[1]}`)).catch(()=>{});else say(spoken)}else lastSpokenTarget=''}
+function promptTarget(){if(!target)return;if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0]==='a'?'Alpha':target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')say(spoken).then(()=>announceText(`${target[0].toUpperCase()}${target[1]}`)).catch(()=>{});else say(spoken)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';

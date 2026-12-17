@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon.svg?v=11" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon.svg?v=11">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=77">
+  <link rel="stylesheet" href="./style.css?v=78">
 </head>
 <body>
   <div class="intro-splash" id="intro" aria-label="SquareMind Chess" role="status">
@@ -30,10 +30,11 @@
     <aside class="settings-sidebar" id="settingsSidebar" aria-label="Training settings" aria-hidden="true">
       <div class="sidebar-heading"><div><h2>Training settings</h2></div><button class="sidebar-close" id="settingsClose" type="button" aria-label="Close settings">×</button></div>
     <section class="training-options" aria-label="Training options">
-      <label>Practice mode<select id="trainingMode"><option value="square">Name the square</option><option value="find">Find the square (tap)</option><option value="weak">Weak squares</option><option value="challenge">60-second challenge</option><option value="memory">Memory challenge</option><option value="piece">Piece movement</option></select></label>
-      <label>Voice practice<select id="trainingDirection"><option value="visual">I name the highlighted square</option><option value="speak">Computer says, I repeat</option></select></label>
+      <div class="field">Practice mode<select id="trainingMode"><option value="square">Name the square</option><option value="find">Find the square</option><option value="color">Light or dark</option><option value="knight">Knight moves</option><option value="weak">Weak squares</option><option value="challenge">60-second challenge</option><option value="memory">Memory game</option><option value="piece">Piece movement</option></select></div>
       <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
-      <label>Computer voice<select id="voiceSelect"><option value="">Default voice</option></select></label><label>Time limit per square<select id="timerMode"><option value="10">10 sec</option><option value="5">5 sec</option><option value="3">3 sec</option><option value="0">No timer</option></select></label>
+      <div class="field">Time per answer<select id="timerMode"><option value="10">10s</option><option value="5">5s</option><option value="3">3s</option><option value="0">Off</option></select></div>
+      <div class="field" id="directionField">Voice practice<select id="trainingDirection"><option value="visual">I name it</option><option value="speak">I hear and repeat</option></select></div>
+      <div class="field">Computer voice<select id="voiceSelect"><option value="">Default voice</option></select></div>
       </section>
       <div class="sound-row"><span>Sound effects</span><button type="button" id="soundBtn">On</button></div>
       <div class="theme-picker">Theme color<div class="theme-options" id="themeOptions" role="group" aria-label="Theme color"></div></div>
@@ -45,9 +46,13 @@
       <div class="timer-readout" role="timer" aria-label="Time remaining"><span><span id="timerValue">10</span><span id="timerUnit">s</span></span><small>Time</small></div>
     </section>
 
+    <button type="button" class="mode-bar" id="modeBar"><strong id="modeName"></strong><span id="modeMeta"></span><em>Change</em></button>
+
     <section class="board-wrap">
       <div class="board-stage"><div class="board" id="board" role="img" aria-label="Chessboard with one highlighted square"></div><div class="board-bottom-border" aria-hidden="true"></div><div class="move-announcement" id="moveAnnouncement" aria-hidden="true"></div></div>
     </section>
+
+    <div class="quiz" id="quizPanel" hidden><strong id="quizQuestion"></strong><span id="quizSub"></span><div class="quiz-actions"><button type="button" data-color="light">Light</button><button type="button" data-color="dark">Dark</button><button type="button" id="quizRepeat">Hear again</button></div></div>
 
     <div class="status" id="status" role="status" aria-live="polite">Tap Start to begin.</div>
 
@@ -75,6 +80,6 @@
 
     <footer>Voice recognition runs offline with the Vosk speech model bundled in the app.</footer>
   </main>
-  <script src="./app.js?v=72"></script>
+  <script src="./app.js?v=73"></script>
 </body>
 </html>

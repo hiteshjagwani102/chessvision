@@ -153,16 +153,18 @@ jobs:
                       }
                   }
                   tts.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
+                  boolean waitForEnd = Boolean.TRUE.equals(call.getBoolean("waitForEnd", false));
                   String utteranceId = "chessvision-" + System.nanoTime();
                   tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                       @Override public void onStart(String id) {
-                          if (utteranceId.equals(id)) {
-                              JSObject response = new JSObject();
-                              response.put("started", true);
-                              call.resolve(response);
-                          }
+                          if (utteranceId.equals(id) && !waitForEnd) call.resolve();
                       }
-                      @Override public void onDone(String id) {}
+                      @Override public void onDone(String id) {
+                          if (utteranceId.equals(id) && waitForEnd) call.resolve();
+                      }
+                      @Override public void onStop(String id, boolean interrupted) {
+                          if (utteranceId.equals(id) && waitForEnd) call.resolve();
+                      }
                       @Override public void onError(String id) {
                           if (utteranceId.equals(id)) call.reject("Android text-to-speech failed while starting the utterance.");
                       }
@@ -370,6 +372,7 @@ jobs:
                   for (String[] file : files)
                       for (String word : file)
                           for (String rank : ranks) grammar.put(word + " " + rank);
+                  for (String word : new String[]{"light", "dark", "white", "black"}) grammar.put(word);
                   grammar.put("[unk]");
                   return grammar.toString();
               }

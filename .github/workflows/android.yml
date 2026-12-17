@@ -823,6 +823,27 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Restore persistent Android debug signing identity
+        run: |
+          mkdir -p "$HOME/.android"
+          base64 --decode .github/debug-signing.keystore.b64 > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          version_code = os.environ.get('GITHUB_RUN_NUMBER', '1')
+          if re.search(r'versionCode\\s+\\d+', s):
+              s = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + version_code, s, count=1)
+          else:
+              s = re.sub(r'(defaultConfig\\s*\\{)', r'\\1\\n        versionCode ' + version_code, s, count=1)
+          p.write_text(s)
+          PY
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
 

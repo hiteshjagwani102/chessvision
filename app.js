@@ -476,7 +476,7 @@ function beginTrainingRound(){
   updateRunControls();return;
  }
  if(listening){setStatus('Listening. '+modeDescriptions[currentMode()]);updateRunControls();return}
- setStatus('Starting offline Vosk recognition.');void startListening();updateRunControls();
+ setStatus('Starting offline Sherpa-ONNX recognition.');void startListening();updateRunControls();
 }
 function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
@@ -513,8 +513,8 @@ function stopTraining(){
 }
 async function loadRecognizer(){
  if(recognizer)return;
- const plugin=window.Capacitor?.Plugins?.NativeSpeech;
- if(!plugin)throw new Error('Vosk offline speech recognition is unavailable. Install the latest Android APK.');
+ const plugin=window.Capacitor?.Plugins?.NativeSherpaSpeech;
+ if(!plugin)throw new Error('Sherpa-ONNX offline speech recognition is unavailable. Install the latest Android APK.');
  recognizer=true;
  if(!window.__nativeSpeechListenersReady){
    window.__nativeSpeechListenersReady=true;
@@ -540,7 +540,7 @@ async function loadRecognizer(){
  }
 }
 function disconnectMicrophone(){
- const plugin=window.Capacitor?.Plugins?.NativeSpeech;
+ const plugin=window.Capacitor?.Plugins?.NativeSherpaSpeech;
  if(plugin)plugin.stop().catch(()=>{});
  audioSource=null;recognizerNode=null;mediaStream=null;
 }
@@ -549,14 +549,14 @@ async function startListening(){
  recognitionStarting=true;
  try{
    await loadRecognizer();
-   const plugin=window.Capacitor?.Plugins?.NativeSpeech;
+   const plugin=window.Capacitor?.Plugins?.NativeSherpaSpeech;
    await plugin.start();
    listening=true;recognitionStarting=false;
-   if(active&&!paused){startRoundTimer();setStatus('Vosk is listening offline. Say a square.');}
+   if(active&&!paused){startRoundTimer();setStatus('Sherpa-ONNX is listening offline. Say a square.');}
  }catch(error){
    recognitionStarting=false;listening=false;active=false;
-   console.error('Could not start offline Vosk speech recognition.',error);
-   setStatus(error?.message||'Could not start Vosk. Please retry after the offline model has loaded.','bad');
+   console.error('Could not start offline Sherpa-ONNX speech recognition.',error);
+   setStatus(error?.message||'Could not start Sherpa-ONNX. Please retry after the offline model has loaded.','bad');
  }
 }
 function setupThemedSelect(select){

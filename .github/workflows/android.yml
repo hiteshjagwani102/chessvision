@@ -359,7 +359,7 @@ jobs:
           
               private String squareGrammar() throws Exception {
                   String[][] files = {
-                      {"a", "alpha", "ay"}, {"b", "bravo", "bee"},
+                      {"a", "alpha", "ay", "hey", "eh"}, {"b", "bravo", "bee"},
                       {"c", "charlie", "see"}, {"d", "delta", "dee"},
                       {"e", "echo"}, {"f", "foxtrot", "eff"},
                       {"g", "golf", "gee"}, {"h", "hotel", "aitch"}

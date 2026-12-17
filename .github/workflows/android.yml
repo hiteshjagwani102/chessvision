@@ -361,7 +361,7 @@ jobs:
           
               private String squareGrammar() throws Exception {
                   String[][] files = {
-                      {"a", "alpha", "ay", "aye", "hey", "eh", "aah"},
+                      {"a"},
                       {"b", "bravo", "bee", "be"}, {"c", "charlie", "cee", "see", "sea"},
                       {"d", "delta", "dee"}, {"e", "echo", "ee"}, {"f", "foxtrot", "ef", "eff"},
                       {"g", "golf", "gee"}, {"h", "hotel", "aitch"}
@@ -382,12 +382,6 @@ jobs:
                                   grammar.put("the square " + square);
                                   grammar.put("the square is " + square);
                                   grammar.put("file " + f + " rank " + r);
-                                  if (f.equals("a") || f.equals("alpha") || f.equals("ay") || f.equals("aye")) {
-                                      grammar.put("a file " + r);
-                                      grammar.put("file a " + r);
-                                      grammar.put("alpha " + r);
-                                      grammar.put("alpha file " + r);
-                                  }
                               }
                           }
                       }

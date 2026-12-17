@@ -455,7 +455,7 @@ function particle(className,content,keyframes,options){
  el.animate(keyframes,{fill:'both',easing:'ease-out',...options}).onfinish=()=>el.remove();
  return el;
 }
-const FX_COLORS=['var(--hl)','var(--accent)','var(--light)','#2fbf7f'];
+const FX_COLORS=['var(--hl)','var(--accent)','var(--light)','var(--good)'];
 const between=(low,high)=>low+Math.random()*(high-low);
 const move=(x,y,extra='')=>`translate(-50%,-50%) translate(${x}px,${y}px) ${extra}`;
 const EFFECTS={
@@ -735,9 +735,9 @@ soundBtn.addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem
 renderSoundButton();
 document.querySelectorAll('.header-actions button,#flipBtn,#coordinatesBtn,#stopBtn,#nextBtn').forEach(b=>b.addEventListener('click',()=>{enableMoveSound();TUNES.tap()}));
 const THEME_KEY='chessvision-theme-v1';
-const THEMES=[['violet','Violet','#a78bfa'],['ocean','Ocean','#4cc3ff'],['forest','Forest','#7ed08f'],['walnut','Walnut','#e0a458'],['rose','Rose','#ff8fb1'],['graphite','Graphite','#e6e9ee']];
+const THEMES=[['forest','Green','#779556'],['walnut','Brown','#b58863'],['ocean','Blue','#8ca2ad'],['graphite','Gray','#8b8b8b'],['violet','Purple','#8b7fae'],['rose','Pink','#b08591']];
 function applyTheme(name){
- const theme=THEMES.some(t=>t[0]===name)?name:'violet';
+ const theme=THEMES.some(t=>t[0]===name)?name:'forest';
  document.documentElement.dataset.theme=theme;
  document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
  document.querySelectorAll('#themeOptions button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===theme)));
@@ -749,7 +749,7 @@ THEMES.forEach(([id,label,color])=>{
  button.addEventListener('click',()=>{writeStored(THEME_KEY,id);applyTheme(id)});
  document.getElementById('themeOptions').appendChild(button);
 });
-applyTheme(readStored(THEME_KEY,'violet'));
+applyTheme(readStored(THEME_KEY,'forest'));
 buildBoard();updateModeUI();renderDaily();coordinatesBtn.setAttribute('aria-pressed',String(showCoordinates));coordinatesBtn.setAttribute('aria-label',showCoordinates?'Hide board coordinates':'Show board coordinates');
 startBtn.addEventListener('click',start);
 stopBtn.addEventListener('click',stopTraining);

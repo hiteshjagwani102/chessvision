@@ -339,17 +339,17 @@ const TUNES={
   tap:()=>playNotes([[520,0,.05]],'sine',.06)
 };
 function playAnswerSound(correct){
-  if(!soundOn||!audioContext||audioContext.state!=='running')return;
-  const now=audioContext.currentTime,notes=correct?[660,880]:[420,300,180];
-  notes.forEach((frequency,index)=>{
-    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=now+index*(correct?.085:.095);
-    oscillator.type=correct?'sine':'sawtooth';oscillator.frequency.setValueAtTime(frequency,start);
-    if(!correct)oscillator.frequency.exponentialRampToValueAtTime(Math.max(80,frequency*.72),start+.13);
-    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(correct?.12:.14,start+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,start+(correct?.095:.14));
-    oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(start);oscillator.stop(start+(correct?.105:.15));
-  });
-  if(!correct&&navigator.vibrate)navigator.vibrate([100,55,150]);
+  if(correct){
+    // A wooden "tock" of the piece landing, then a bright two-note chime.
+    playNotes([[180,0,.06]],'sine',.18);
+    playNotes([[988,.03,.12],[1319,.11,.28]],'sine',.13);
+    playNotes([[1976,.11,.2],[2638,.11,.14]],'sine',.03);
+  }else{
+    // A soft, low double thud that is clear without being harsh.
+    playNotes([[220,0,.13],[165,.13,.24]],'triangle',.2);
+    playNotes([[110,.13,.24]],'sine',.14);
+    if(navigator.vibrate)navigator.vibrate([90,50,120]);
+  }
 }
 function renderTimer(seconds,force=false){
   const challenge=force||currentMode()==='challenge';

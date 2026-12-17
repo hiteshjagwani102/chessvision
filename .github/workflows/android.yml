@@ -580,12 +580,12 @@ jobs:
           p = Path('android/build.gradle')
           s = p.read_text()
           if 'https://jitpack.io' not in s:
-              s = s.replace('mavenCentral()', "mavenCentral()\\n        maven { url 'https://jitpack.io' }")
+              s = s.replace('mavenCentral()', "mavenCentral()\n        maven { url 'https://jitpack.io' }")
           p.write_text(s)
           p = Path('android/app/build.gradle')
           s = p.read_text()
           if 'sherpa-onnx:v2.0.4' not in s:
-              s = s.replace('dependencies {', "dependencies {\\n    implementation 'com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4'", 1)
+              s = s.replace('dependencies {', "dependencies {\n    implementation 'com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4'", 1)
           p.write_text(s)
           PY
           MODEL_DIR='android/app/src/main/assets/sherpa-onnx-streaming-zipformer-en-2023-06-26'
@@ -840,10 +840,10 @@ jobs:
           p = Path('android/app/build.gradle')
           s = p.read_text()
           version_code = os.environ.get('GITHUB_RUN_NUMBER', '1')
-          if re.search(r'versionCode\\s+\\d+', s):
-              s = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + version_code, s, count=1)
+          if re.search(r'versionCode\s+\d+', s):
+              s = re.sub(r'versionCode\s+\d+', 'versionCode ' + version_code, s, count=1)
           else:
-              s = re.sub(r'(defaultConfig\\s*\\{)', r'\\1\\n        versionCode ' + version_code, s, count=1)
+              s = re.sub(r'(defaultConfig\\s*\\{)', r'\1\n        versionCode ' + version_code, s, count=1)
           p.write_text(s)
           PY
         env:

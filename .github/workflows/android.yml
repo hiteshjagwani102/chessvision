@@ -2,6 +2,8 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -359,9 +361,9 @@ jobs:
           
               private String squareGrammar() throws Exception {
                   String[][] files = {
-                      {"a", "alpha", "ay", "aye"}, {"b", "bravo", "bee"},
-                      {"c", "charlie", "cee", "see"}, {"d", "delta", "dee"},
-                      {"e", "echo", "ee"}, {"f", "foxtrot", "eff"},
+                      {"a"},
+                      {"b", "bravo", "bee", "be"}, {"c", "charlie", "cee", "see", "sea"},
+                      {"d", "delta", "dee"}, {"e", "echo", "ee"}, {"f", "foxtrot", "ef", "eff"},
                       {"g", "golf", "gee"}, {"h", "hotel", "aitch"}
                   };
                   String[][] ranks = {
@@ -563,6 +565,7 @@ jobs:
           }
           JAVA
 
+
       - name: Add microphone permission
         run: |
           python3 - <<'PY'
@@ -585,6 +588,26 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Restore stable Android debug signing identity
+        run: |
+          mkdir -p "$HOME/.android"
+          base64 --decode android-debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          version_code = os.environ.get('GITHUB_RUN_NUMBER', '1')
+          if re.search(r'versionCode\s+\d+', s):
+              s = re.sub(r'versionCode\s+\d+', 'versionCode ' + version_code, s, count=1)
+          else:
+              s = re.sub(r'(defaultConfig\\s*\\{)', r'\1\n        versionCode ' + version_code, s, count=1)
+          p.write_text(s)
+          PY
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
 
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug

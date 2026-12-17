@@ -497,6 +497,7 @@ function updateStats(){
 function checkAnswer(raw){
   if(!active||!target||answerFeedbackActive||currentDirection()==='speak'||['pair','memory'].includes(currentMode()))return;
   const mode=currentMode();
+  if(!String(raw).replace(/\[unk\]/g,'').trim())return;
   const value=parseAnswer(raw,mode);
   if(!value){setStatus(mode==='file'?'Say a file from A to H.':mode==='rank'?'Say a number from one to eight.':'Say the square clearly, for example A one.','bad');return}
   attempts++;
@@ -504,15 +505,12 @@ function checkAnswer(raw){
   const expected=mode==='file'?target[0]:mode==='rank'?target[1]:target;
   recordSquare(target,value===expected);
   if(value===expected){
-    const restartSpeech=listening&&currentDirection()==='visual';
-    if(restartSpeech){disconnectMicrophone();listening=false;recognitionStarting=false;restartListeningAfterFeedback=true;}
     if(mode==='sequence'){
       score++;streak++;sequenceIndex++;updateStats();playAnswerSound(true);nextSequenceItem();
-      if(restartSpeech){restartListeningAfterFeedback=false;window.setTimeout(()=>{if(active&&!paused)void startListening()},600);}
       return;
     }
     score++;streak++;updateStats();showAnswerFeedback(true);
-  }else{streak=0;updateStats();showAnswerFeedback(false)}
+  }else{streak=0;updateStats();showAnswerFeedback(false);setStatus(`Heard ${value}. Try again.`,'bad')}
 }
 function clearAnswerFeedback(){
   if(feedbackTimer){clearTimeout(feedbackTimer);feedbackTimer=null}

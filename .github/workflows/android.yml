@@ -359,32 +359,17 @@ jobs:
           
               private String squareGrammar() throws Exception {
                   String[][] files = {
-                      {"a", "alpha", "ay", "aye"}, {"b", "bravo", "bee"},
-                      {"c", "charlie", "cee", "see"}, {"d", "delta", "dee"},
-                      {"e", "echo", "ee"}, {"f", "foxtrot", "eff"},
+                      {"a", "alpha", "ay"}, {"b", "bravo", "bee"},
+                      {"c", "charlie", "see"}, {"d", "delta", "dee"},
+                      {"e", "echo"}, {"f", "foxtrot", "eff"},
                       {"g", "golf", "gee"}, {"h", "hotel", "aitch"}
                   };
-                  String[][] ranks = {
-                      {"one", "1"}, {"two", "2"}, {"three", "3"}, {"four", "4"},
-                      {"five", "5"}, {"six", "6"}, {"seven", "7"}, {"eight", "8"}
-                  };
+                  String[] ranks = {"one", "two", "three", "four", "five", "six", "seven", "eight"};
+                  // Only complete squares: a shorter list leaves less room to mishear.
                   JSONArray grammar = new JSONArray();
-                  for (String[] file : files) {
-                      for (String word : file) grammar.put(word);
-                      for (String[] rank : ranks) {
-                          for (String f : file) {
-                              for (String r : rank) {
-                                  String square = f + " " + r;
-                                  grammar.put(square);
-                                  grammar.put("square " + square);
-                                  grammar.put("the square " + square);
-                                  grammar.put("the square is " + square);
-                                  grammar.put("file " + f + " rank " + r);
-                              }
-                          }
-                      }
-                  }
-                  for (String[] rank : ranks) for (String word : rank) grammar.put(word);
+                  for (String[] file : files)
+                      for (String word : file)
+                          for (String rank : ranks) grammar.put(word + " " + rank);
                   grammar.put("[unk]");
                   return grammar.toString();
               }
@@ -405,22 +390,8 @@ jobs:
                       throw new IllegalStateException("Android could not initialize the microphone.");
                   }
           
-                  boolean noiseReduction = false;
-                  boolean automaticGain = false;
                   boolean echoCancellation = false;
                   int sessionId = audioRecord.getAudioSessionId();
-                  try {
-                      if (NoiseSuppressor.isAvailable()) {
-                          noiseSuppressor = NoiseSuppressor.create(sessionId);
-                          if (noiseSuppressor != null) noiseReduction = noiseSuppressor.setEnabled(true) == android.media.audiofx.AudioEffect.SUCCESS;
-                      }
-                  } catch (Exception ignored) {}
-                  try {
-                      if (AutomaticGainControl.isAvailable()) {
-                          gainControl = AutomaticGainControl.create(sessionId);
-                          if (gainControl != null) automaticGain = gainControl.setEnabled(true) == android.media.audiofx.AudioEffect.SUCCESS;
-                      }
-                  } catch (Exception ignored) {}
                   try {
                       if (AcousticEchoCanceler.isAvailable()) {
                           echoCanceler = AcousticEchoCanceler.create(sessionId);
@@ -430,8 +401,7 @@ jobs:
           
                   audioRecord.startRecording();
                   active = true;
-                  emitStatus("Noise handling ready · suppression " + (noiseReduction ? "on" : "device-managed")
-                      + " · volume control " + (automaticGain ? "on" : "device-managed"));
+                  emitStatus("Listening. Say a square.");
                   final short[] pcm = new short[4096];
                   captureThread = new Thread(() -> {
                       try {

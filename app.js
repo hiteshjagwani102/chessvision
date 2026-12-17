@@ -426,7 +426,7 @@ function showAnswerFeedback(correct,feedbackSquare=null){
 }
 function parseAnswer(raw,mode='square'){
   let s=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-  const map={alpha:'a',alfa:'a',ay:'a',aye:'a',hey:'a',eh:'a',eight:'8',ate:'8',bravo:'b',bee:'b',be:'b',charlie:'c',cee:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',ee:'e',foxtrot:'f',fox:'f',ef:'f',eff:'f',golf:'g',gee:'g',hotel:'h',haitch:'h',aitch:'h',one:'1',won:'1',first:'1',two:'2',to:'2',too:'2',second:'2',three:'3',tree:'3',third:'3',four:'4',for:'4',fourth:'4',five:'5',fifth:'5',six:'6',sixth:'6',seven:'7',seventh:'7',eight:'8',eighth:'8'};
+  const map={alpha:'a',alfa:'a',ay:'a',aye:'a',hey:'a',eh:'a',aah:'a',eight:'8',ate:'8',bravo:'b',bee:'b',be:'b',charlie:'c',cee:'c',see:'c',sea:'c',delta:'d',dee:'d',echo:'e',ee:'e',foxtrot:'f',fox:'f',ef:'f',eff:'f',golf:'g',gee:'g',hotel:'h',haitch:'h',aitch:'h',one:'1',won:'1',first:'1',two:'2',to:'2',too:'2',second:'2',three:'3',tree:'3',third:'3',four:'4',for:'4',fourth:'4',five:'5',fifth:'5',six:'6',sixth:'6',seven:'7',seventh:'7',eight:'8',eighth:'8'};
   const parts=s.split(' ').filter(Boolean).map(x=>map[x]||x);
   if(mode==='file'){const found=parts.find(x=>/^[a-h]$/.test(x));return found||''}
   if(mode==='rank'){const found=parts.find(x=>/^[1-8]$/.test(x));return found||''}

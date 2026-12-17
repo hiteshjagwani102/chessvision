@@ -134,6 +134,9 @@ footer{display:none}
 :root[data-theme="walnut"]{--bg:#1c130d;--panel:#2d1f15;--line:#4a3423;--muted:#c2a991;--accent:#e0a458;--ink:#2a1704;--hl:#3fc1e8;--light:#f0d9b5;--dark:#94653f}
 :root[data-theme="rose"]{--bg:#1f0f18;--panel:#321a28;--line:#53293f;--muted:#cba0b5;--accent:#ff8fb1;--ink:#35081a;--hl:#ffc247;--light:#f6dde6;--dark:#9c5274}
 :root[data-theme="graphite"]{--bg:#121417;--panel:#1e2228;--line:#333a44;--muted:#a3acb8;--accent:#e6e9ee;--ink:#14171b;--hl:#ffc247;--light:#dfe2e6;--dark:#68717d}
+.sound-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--muted)}
+.sound-row button{min-width:72px;min-height:40px;background:var(--bg);color:var(--text);font-size:13px}
+.sound-row button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
 .theme-picker{margin-top:14px;font-size:12px;color:var(--muted)}
 .theme-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .theme-options button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;background:var(--bg);color:var(--text);font-size:13px;border:2px solid transparent}

@@ -172,7 +172,7 @@ function startChallenge(seconds=challengeSeconds){
    stopChallenge();active=false;paused=false;saveProgressSession();
    if(roundTimer){clearInterval(roundTimer);roundTimer=null}
    disconnectMicrophone();listening=false;recognitionStarting=false;clearAnswerFeedback();
-   renderTimer(0,true);setStatus(`Challenge complete: ${score} correct out of ${attempts}.`,'good');updateRunControls();
+   TUNES.timeUp();renderTimer(0,true);setStatus(`Challenge complete: ${score} correct out of ${attempts}.`,'good');updateRunControls();
   }
  },100);
 }
@@ -312,8 +312,34 @@ function enableMoveSound(){
     setStatus('Move sound is unavailable in this browser.','bad');
   }
 }
+const SOUND_KEY='chessvision-sound-v1';
+let soundOn=true;
+try{soundOn=localStorage.getItem(SOUND_KEY)!=='off'}catch{}
+// Each note is [frequency in Hz, start in seconds, length in seconds].
+function playNotes(notes,type='triangle',volume=.1){
+  if(!soundOn||!audioContext||audioContext.state!=='running')return;
+  for(const [frequency,at,length] of notes){
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=audioContext.currentTime+at;
+    oscillator.type=type;oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+    oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(start);oscillator.stop(start+length+.02);
+  }
+}
+const run=(frequencies,step,length,delay=0)=>frequencies.map((frequency,i)=>[frequency,delay+i*step,length]);
+const TUNES={
+  confetti:()=>playNotes(run([523,659,784,1047],.08,.16,.2)),
+  fireworks:()=>[0,.25,.5].forEach((t,i)=>playNotes(run([400+i*150,800+i*200,1600+i*200],.035,.2,t+.15),'square',.04)),
+  pieceRain:()=>playNotes(run([1319,1175,1047,880,784,659,784,1047],.09,.14,.2),'sine'),
+  shockwave:()=>playNotes(run([131,196,262,392],.17,.45,.1),'sawtooth',.07),
+  starSpiral:()=>playNotes(run([784,880,988,1175,1319,1568,1760,2093],.07,.2,.2),'sine'),
+  crown:()=>{playNotes(run([523,523,523,784],.14,.18,.2),'square',.05);playNotes(run([1047,1319,1568],0,.8,.78))},
+  levelUp:()=>playNotes(run([659,831,988,1319],.1,.2,.25)),
+  timeUp:()=>playNotes(run([440,330,220],.16,.22),'square',.05),
+  tap:()=>playNotes([[520,0,.05]],'sine',.06)
+};
 function playAnswerSound(correct){
-  if(!audioContext||audioContext.state!=='running')return;
+  if(!soundOn||!audioContext||audioContext.state!=='running')return;
   const now=audioContext.currentTime,notes=correct?[660,880]:[420,300,180];
   notes.forEach((frequency,index)=>{
     const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=now+index*(correct?.085:.095);
@@ -343,7 +369,7 @@ function startRoundTimer(){
     renderTimer(remaining);
     if(remaining===0){
       clearInterval(roundTimer);roundTimer=null;
-      attempts++;streak=0;recordSquare(target,false);updateStats();setStatus("Time's up. Next square.",'bad');chooseSquare(true);
+      attempts++;streak=0;recordSquare(target,false);TUNES.timeUp();updateStats();setStatus("Time's up. Next square.",'bad');chooseSquare(true);
     }
   },100);
 }
@@ -407,7 +433,7 @@ function beginMemory(){
     }
     memoryFlashTimer=setTimeout(()=>{
       const square=boardEl.querySelector(`[data-square="${memorySequence[memoryFlashIndex]}"]`);
-      memoryFlashIndex++;square.dataset.order=memoryFlashIndex;square.classList.add('memory-flash');
+      memoryFlashIndex++;square.dataset.order=memoryFlashIndex;square.classList.add('memory-flash');playNotes([[392*Math.pow(2,(memoryFlashIndex-1)/12*2),0,.3]],'sine');
       memoryFlashTimer=setTimeout(flashNext,600);
     },160);
   };
@@ -422,7 +448,7 @@ function tapMemory(squareEl){
     if(memoryIndex<memorySequence.length){setStatus(`Level ${memoryLevel} · ${memoryIndex} of ${memorySequence.length}`);return}
     memoryLocked=true;
     if(memoryLevel>readStored(MEMORY_BEST_KEY,0))writeStored(MEMORY_BEST_KEY,memoryLevel);
-    setStatus(`Level ${memoryLevel} complete!`,'good');memoryLevel=Math.min(10,memoryLevel+1);
+    setStatus(`Level ${memoryLevel} complete!`,'good');TUNES.levelUp();memoryLevel=Math.min(10,memoryLevel+1);
     memoryFlashTimer=setTimeout(beginMemory,900);
   }else{
     streak=0;memoryLocked=true;updateStats();playAnswerSound(false);squareEl.classList.add('answer-wrong');
@@ -461,9 +487,9 @@ function celebrate(message,effect='confetti'){
 let countedStreak=0;
 function updateStats(){
   const milestone=streak>countedStreak&&streak%5===0;
-  if(milestone){const [effect,message]=MILESTONES[streak]||['crown',`${streak} in a row!`];celebrate(message,effect)}
+  if(milestone){const [effect,message]=MILESTONES[streak]||['crown',`${streak} in a row!`];celebrate(message,effect);TUNES[effect]()}
   countedStreak=streak;
-  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL&&!(streak%5===0&&streak))celebrate('Daily goal reached!')}
+  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL&&!(streak%5===0&&streak)){celebrate('Daily goal reached!');TUNES.levelUp()}}
   countedScore=score;
   scoreEl.textContent=score;streakEl.textContent=streak;
   accuracyEl.textContent=attempts?Math.round(score/attempts*100)+'%':'—';
@@ -540,7 +566,7 @@ function updateRunControls(){
  stopBtn.disabled=!active;nextBtn.disabled=!active||paused;
 }
 function playCountdownTick(final=false){
- if(!audioContext)return;
+ if(!soundOn||!audioContext)return;
  if(audioContext.state==='suspended'){audioContext.resume().then(()=>playCountdownTick(final)).catch(()=>{});return;}
  if(audioContext.state!=='running')return;
  const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
@@ -711,6 +737,11 @@ function setSettingsOpen(open){document.body.classList.toggle('settings-open',op
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'){setSettingsOpen(false);setProgressOpen(false)}});
 progressOpen?.addEventListener('click',()=>setProgressOpen(true));progressClose?.addEventListener('click',()=>setProgressOpen(false));
 document.getElementById('intro')?.addEventListener('click',event=>event.currentTarget.remove());
+const soundBtn=document.getElementById('soundBtn');
+function renderSoundButton(){soundBtn.textContent=soundOn?'On':'Off';soundBtn.setAttribute('aria-pressed',String(soundOn))}
+soundBtn.addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem(SOUND_KEY,soundOn?'on':'off')}catch{}renderSoundButton();enableMoveSound();window.setTimeout(TUNES.tap,60)});
+renderSoundButton();
+document.querySelectorAll('.header-actions button,#flipBtn,#coordinatesBtn,#stopBtn,#nextBtn').forEach(b=>b.addEventListener('click',()=>{enableMoveSound();TUNES.tap()}));
 const THEME_KEY='chessvision-theme-v1';
 const THEMES=[['violet','Violet','#a78bfa'],['ocean','Ocean','#4cc3ff'],['forest','Forest','#7ed08f'],['walnut','Walnut','#e0a458'],['rose','Rose','#ff8fb1'],['graphite','Graphite','#e6e9ee']];
 function applyTheme(name){

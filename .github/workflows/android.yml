@@ -574,7 +574,7 @@ jobs:
           p = Path('android/settings.gradle')
           s = p.read_text()
           if 'https://jitpack.io' not in s:
-              s = s.replace('mavenCentral()', "mavenCentral()\n            maven { url 'https://jitpack.io' }", 1)
+              s = s.replace('mavenCentral()', "mavenCentral()\n            maven { url 'https://jitpack.io' }")
           p.write_text(s)
           p = Path('android/app/build.gradle')
           s = p.read_text()

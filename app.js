@@ -657,6 +657,22 @@ loadAndroidVoices();
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'){setSettingsOpen(false);setProgressOpen(false)}});
 progressOpen?.addEventListener('click',()=>setProgressOpen(true));progressClose?.addEventListener('click',()=>setProgressOpen(false));
+const THEME_KEY='chessvision-theme-v1';
+const THEMES=[['violet','Violet','#a78bfa'],['ocean','Ocean','#4cc3ff'],['forest','Forest','#7ed08f'],['walnut','Walnut','#e0a458'],['rose','Rose','#ff8fb1'],['graphite','Graphite','#e6e9ee']];
+function applyTheme(name){
+ const theme=THEMES.some(t=>t[0]===name)?name:'violet';
+ document.documentElement.dataset.theme=theme;
+ document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+ document.querySelectorAll('#themeOptions button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===theme)));
+}
+THEMES.forEach(([id,label,color])=>{
+ const button=document.createElement('button'),swatch=document.createElement('span');
+ button.type='button';button.dataset.theme=id;swatch.className='theme-swatch';swatch.style.background=color;
+ button.append(swatch,label);
+ button.addEventListener('click',()=>{writeStored(THEME_KEY,id);applyTheme(id)});
+ document.getElementById('themeOptions').appendChild(button);
+});
+applyTheme(readStored(THEME_KEY,'violet'));
 buildBoard();updateModeUI();renderDaily();coordinatesBtn.setAttribute('aria-pressed',String(showCoordinates));coordinatesBtn.setAttribute('aria-label',showCoordinates?'Hide board coordinates':'Show board coordinates');
 startBtn.addEventListener('click',start);
 stopBtn.addEventListener('click',stopTraining);

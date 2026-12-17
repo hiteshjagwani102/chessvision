@@ -9,7 +9,7 @@
   <link rel="icon" href="./icons/icon.svg?v=11" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon.svg?v=11">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=69">
+  <link rel="stylesheet" href="./style.css?v=70">
 </head>
 <body>
   <div class="intro-splash" aria-label="SquareMind Chess" role="status">
@@ -58,6 +58,7 @@
       <p id="modeHint" class="mode-hint">Name the highlighted square.</p>
       <label>Computer voice<select id="voiceSelect"><option value="">Default voice</option></select></label><label>Time limit per square<select id="timerMode"><option value="10">10 sec</option><option value="5">5 sec</option><option value="3">3 sec</option><option value="0">No timer</option></select></label>
       </section>
+      <div class="theme-picker">Theme color<div class="theme-options" id="themeOptions" role="group" aria-label="Theme color"></div></div>
     </aside>
     <section class="stats" aria-label="Session statistics">
       <div><span id="score">0</span><small>Correct</small></div>
@@ -96,6 +97,6 @@
 
     <footer>Voice recognition runs offline with the Vosk speech model bundled in the app.</footer>
   </main>
-  <script src="./app.js?v=64"></script>
+  <script src="./app.js?v=65"></script>
 </body>
 </html>

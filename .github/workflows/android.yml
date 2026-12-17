@@ -829,12 +829,11 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Restore persistent Android debug signing identity
+      - name: Generate Android debug signing identity
         run: |
           mkdir -p "$HOME/.android"
-          base64 --decode .github/debug-signing.keystore.b64 > "$HOME/.android/debug.keystore"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
           python3 - <<'PY'
           from pathlib import Path
           import os, re

@@ -34,7 +34,7 @@ let target=null, active=false, paused=false, countdownTimer=null, countdownToken
 let sessionStartedAt=0, sessionSaved=true, sessionMode='', promptStartedAt=0, responseTimes=[], pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[], partialAnswerTimer=null, partialAnswerCandidate='', restartListeningAfterFeedback=false;
 const modeLabels={square:'Name the square',find:'Find the square',weak:'Weak squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
-const modeDescriptions={square:'Name the highlighted square.',find:'Tap the square that is named.',weak:'Practise the squares you miss or have not tried yet.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares flash, then tap them back in the same order.',piece:'Read the move shown on screen, then tap the correct destination square.'};
+const modeDescriptions={square:'Name the highlighted square.',find:'Tap the square that is named.',weak:'Practise the squares you miss or have not tried yet.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares, then tap them in the same order. A mistake repeats the level.',piece:'Read the move shown on screen, then tap the correct destination square.'};
 const TAP_MODES=['pair','memory','piece','find'];
 const SQUARES_KEY='chessvision-squares-v1';
 const DAILY_KEY='chessvision-daily-v1';
@@ -112,7 +112,7 @@ function renderProgress(){
  const p=readProgress(),accuracy=p.totalAttempts?Math.round(p.totalCorrect/p.totalAttempts*100):0;
  progressSummary.innerHTML='';
  const averageResponse=p.totalResponses?((p.totalResponseMs||0)/p.totalResponses/1000).toFixed(1)+'s':'—';
- const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],['Best streak',p.bestStreak||0],['Best challenge',p.bestChallengeScore||0],['Avg. response',averageResponse]];
+ const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],['Best streak',p.bestStreak||0],['Best challenge',p.bestChallengeScore||0],['Avg. response',averageResponse],['Best memory level',readStored(MEMORY_BEST_KEY,0)||'—']];
  stats.forEach(([label,value])=>{const card=document.createElement('div');card.className='progress-stat';const number=document.createElement('strong');number.textContent=value;const caption=document.createElement('small');caption.textContent=label;card.append(number,caption);progressSummary.appendChild(card)});
  progressTrend.replaceChildren();
  const now=new Date(),days=[];
@@ -388,43 +388,82 @@ function showPairPrompt(){
   setStatus('Tap the first square, then the second square.');
   say(spoken);
 }
+let memoryLevel=1,memoryLocked=false;
+const MEMORY_BEST_KEY='chessvision-memory-best-v1';
+function clearMemoryMarks(){boardEl.querySelectorAll('.memory-flash,.memory-picked,.answer-wrong,.memory-missed').forEach(el=>{el.classList.remove('memory-flash','memory-picked','answer-wrong','memory-missed');delete el.dataset.order})}
+function memoryLength(){return Math.min(12,memoryLevel+2)}
 function beginMemory(){
-  clearModeTimers();
-  const length=Math.min(8,3+Math.floor(score/3));
-  memorySequence=Array.from({length},randomSquare);
-  memoryIndex=0;memoryFlashIndex=0;
-  boardEl.querySelectorAll('.memory-flash,.memory-picked,.answer-wrong').forEach(el=>el.classList.remove('memory-flash','memory-picked','answer-wrong'));
-  setStatus(`Memorize ${length} squares...`);
+  clearModeTimers();clearMemoryMarks();
+  const length=memoryLength(),chosen=new Set();
+  while(chosen.size<length)chosen.add(randomSquare());
+  memorySequence=[...chosen];memoryIndex=0;memoryFlashIndex=0;memoryLocked=true;
+  setStatus(`Level ${memoryLevel} · watch ${length} squares`);
   const flashNext=()=>{
-    memoryFlashTimer=null;
-    if(!active||currentMode()!=='memory')return;
-    boardEl.querySelectorAll('.memory-flash').forEach(el=>el.classList.remove('memory-flash'));
+    boardEl.querySelectorAll('.memory-flash').forEach(el=>{el.classList.remove('memory-flash');delete el.dataset.order});
     if(memoryFlashIndex>=memorySequence.length){
-      setStatus(`Your turn: tap all ${length} squares in order.`);
+      memoryFlashTimer=null;memoryLocked=false;
+      setStatus(`Level ${memoryLevel} · your turn, 0 of ${length}`);
       return;
     }
-    boardEl.querySelector(`[data-square="${memorySequence[memoryFlashIndex]}"]`)?.classList.add('memory-flash');
-    memoryFlashIndex++;
-    memoryFlashTimer=setTimeout(flashNext,650);
+    memoryFlashTimer=setTimeout(()=>{
+      const square=boardEl.querySelector(`[data-square="${memorySequence[memoryFlashIndex]}"]`);
+      memoryFlashIndex++;square.dataset.order=memoryFlashIndex;square.classList.add('memory-flash');
+      memoryFlashTimer=setTimeout(flashNext,600);
+    },160);
   };
-  flashNext();
+  memoryFlashTimer=setTimeout(flashNext,500);
 }
-function celebrate(message){
- if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
- const cheer=document.createElement('div');cheer.className='cheer';cheer.textContent=message;cheer.setAttribute('aria-hidden','true');document.body.appendChild(cheer);
- cheer.animate([{opacity:0,scale:.5},{opacity:1,scale:1.1,offset:.2},{opacity:1,scale:1,offset:.8},{opacity:0,scale:.9}],{duration:1200}).onfinish=()=>cheer.remove();
- const colors=['var(--hl)','var(--accent)','var(--light)','#2fbf7f'];
- for(let i=0;i<32;i++){
-  const bit=document.createElement('div');bit.className='confetti';bit.style.background=colors[i%4];bit.style.left='50%';bit.style.top='34%';document.body.appendChild(bit);
-  const x=(Math.random()-.5)*innerWidth*.9,y=-60-Math.random()*160,spin=Math.random()*720-360;
-  bit.animate([{transform:'translate(0,0)'},{transform:`translate(${x*.7}px,${y}px) rotate(${spin/2}deg)`,offset:.35},{transform:`translate(${x}px,${y+360}px) rotate(${spin}deg)`,opacity:0}],{duration:900+Math.random()*500,easing:'ease-out'}).onfinish=()=>bit.remove();
+function tapMemory(squareEl){
+  if(memoryLocked||squareEl.dataset.order)return;
+  const correct=squareEl.dataset.square===memorySequence[memoryIndex];
+  attempts++;recordSquare(memorySequence[memoryIndex],correct);
+  if(correct){
+    score++;streak++;memoryIndex++;squareEl.dataset.order=memoryIndex;squareEl.classList.add('memory-picked');updateStats();playAnswerSound(true);
+    if(memoryIndex<memorySequence.length){setStatus(`Level ${memoryLevel} · ${memoryIndex} of ${memorySequence.length}`);return}
+    memoryLocked=true;
+    if(memoryLevel>readStored(MEMORY_BEST_KEY,0))writeStored(MEMORY_BEST_KEY,memoryLevel);
+    setStatus(`Level ${memoryLevel} complete!`,'good');memoryLevel=Math.min(10,memoryLevel+1);
+    memoryFlashTimer=setTimeout(beginMemory,900);
+  }else{
+    streak=0;memoryLocked=true;updateStats();playAnswerSound(false);squareEl.classList.add('answer-wrong');
+    memorySequence.forEach((name,index)=>{const el=boardEl.querySelector(`[data-square="${name}"]`);el.dataset.order=index+1;if(index>=memoryIndex)el.classList.add('memory-missed')});
+    setStatus(`Missed. The order is shown. Level ${memoryLevel} again.`,'bad');
+    memoryFlashTimer=setTimeout(beginMemory,2200);
+  }
+}
+function particle(className,content,keyframes,options){
+ const el=document.createElement('div');el.className='fx '+className;el.textContent=content;el.setAttribute('aria-hidden','true');document.body.appendChild(el);
+ el.animate(keyframes,{fill:'both',easing:'ease-out',...options}).onfinish=()=>el.remove();
+ return el;
+}
+const FX_COLORS=['var(--hl)','var(--accent)','var(--light)','#2fbf7f'];
+const between=(low,high)=>low+Math.random()*(high-low);
+const move=(x,y,extra='')=>`translate(-50%,-50%) translate(${x}px,${y}px) ${extra}`;
+const EFFECTS={
+ confetti(){for(let i=0;i<34;i++){const x=between(-.45,.45)*innerWidth,y=between(-200,-60),spin=between(-360,360);particle('confetti','',[{transform:move(0,0)},{transform:move(x*.7,y,`rotate(${spin/2}deg)`),offset:.35},{transform:move(x,y+360,`rotate(${spin}deg)`),opacity:0}],{duration:between(900,1400)}).style.background=FX_COLORS[i%4]}},
+ fireworks(){[[-90,-60,0],[100,-20,250],[0,80,500]].forEach(([cx,cy,delay],burst)=>{for(let i=0;i<18;i++){const angle=i/18*Math.PI*2,r=between(70,110);particle('spark','',[{transform:move(cx,cy),opacity:0},{opacity:1,offset:.1},{transform:move(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r+30,'scale(.3)'),opacity:0}],{duration:900,delay}).style.background=FX_COLORS[(burst+i%2)%4]}})},
+ pieceRain(){for(let i=0;i<24;i++){const x=between(-.48,.48)*innerWidth;particle('glyph','♔♕♖♗♘'[i%5]+'\uFE0E',[{transform:move(x,-innerHeight*.45),opacity:0},{opacity:1,offset:.15},{transform:move(x,innerHeight*.7,`rotate(${between(-180,180)}deg)`),opacity:.6}],{duration:between(1100,1600),delay:between(0,400)}).style.color=FX_COLORS[i%4]}},
+ shockwave(){for(let i=0;i<4;i++)particle('ring','',[{transform:move(0,0,'scale(.1)'),opacity:1},{transform:move(0,0,'scale(7)'),opacity:0}],{duration:1100,delay:i*170}).style.borderColor=FX_COLORS[i%4]},
+ starSpiral(){for(let i=0;i<30;i++){const angle=i*.62,r=30+i*6;particle('glyph','★',[{transform:move(0,0,'scale(0)'),opacity:0},{transform:move(Math.cos(angle)*r,Math.sin(angle)*r,'scale(1.2) rotate(180deg)'),opacity:1,offset:.6},{transform:move(Math.cos(angle+1)*r*1.3,Math.sin(angle+1)*r*1.3,'scale(.2) rotate(360deg)'),opacity:0}],{duration:1100,delay:i*22}).style.color=FX_COLORS[i%2]}},
+ crown(){
+  particle('rays','',[{transform:move(0,0,'scale(.2) rotate(0deg)'),opacity:0},{opacity:.8,offset:.25},{transform:move(0,0,'scale(1.3) rotate(120deg)'),opacity:0}],{duration:1600});
+  particle('crown','♛\uFE0E',[{transform:move(0,-innerHeight*.4,'scale(.5)'),opacity:0},{transform:move(0,10,'scale(1.25)'),opacity:1,offset:.35},{transform:move(0,-6,'scale(1)'),opacity:1,offset:.5},{transform:move(0,0,'scale(1)'),opacity:1,offset:.82},{transform:move(0,-30,'scale(.8)'),opacity:0}],{duration:1600});
+  EFFECTS.confetti();
  }
+};
+const MILESTONES={5:['confetti','5 in a row!'],10:['fireworks','10 straight!'],15:['pieceRain','15, on fire!'],20:['shockwave','20, unstoppable!'],25:['starSpiral','25, brilliant!'],30:['crown','30, grandmaster form!']};
+function celebrate(message,effect='confetti'){
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ document.querySelectorAll('.cheer').forEach(el=>el.remove());
+ EFFECTS[effect]();
+ particle('cheer',message,[{opacity:0,transform:move(0,90,'scale(.5)')},{opacity:1,transform:move(0,90,'scale(1.1)'),offset:.2},{opacity:1,transform:move(0,90),offset:.82},{opacity:0,transform:move(0,90,'scale(.9)')}],{duration:1500});
 }
 let countedStreak=0;
 function updateStats(){
-  if(streak>countedStreak&&streak%5===0)celebrate(`${streak} in a row!`);
+  const milestone=streak>countedStreak&&streak%5===0;
+  if(milestone){const [effect,message]=MILESTONES[streak]||['crown',`${streak} in a row!`];celebrate(message,effect)}
   countedStreak=streak;
-  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL)celebrate('Daily goal reached!')}
+  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL&&!(streak%5===0&&streak))celebrate('Daily goal reached!')}
   countedScore=score;
   scoreEl.textContent=score;streakEl.textContent=streak;
   accuracyEl.textContent=attempts?Math.round(score/attempts*100)+'%':'—';
@@ -529,7 +568,7 @@ function beginTrainingRound(){
  if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();
  if(currentDirection()==='speak'||TAP_MODES.includes(currentMode())){
   if(currentMode()==='pair')setStatus('Tap the two squares in the spoken route, in order.');
-  else if(currentMode()==='memory')setStatus('Watch the squares, then recall them in order.');
+  else if(currentMode()==='memory'){}
   else if(currentMode()!=='find')setStatus('Listen to the prompt, then tap the matching square on the board.');
   if(listening&&['pair','memory','find'].includes(currentMode())){disconnectMicrophone();listening=false}
   updateRunControls();return;
@@ -541,12 +580,12 @@ function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
  boardEl.classList.add('game-initializing');
- enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;sessionMode=currentMode();updateStats();
+ enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;memoryLevel=1;clearMemoryMarks();sessionMode=currentMode();updateStats();
  nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
 }
 function pauseTraining(){
  if(!active||paused)return;
- paused=true;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
+ paused=true;countdownToken++;clearModeTimers();clearMemoryMarks();if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
  countdownOverlay.hidden=true;if(currentMode()==='challenge'&&challengeTimer)challengePausedSeconds=Math.max(1,Math.ceil((challengeEndsAt-Date.now())/1000));stopChallenge();if(roundTimer){clearInterval(roundTimer);roundTimer=null}
  disconnectMicrophone();listening=false;recognitionStarting=false;
  window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
@@ -564,7 +603,7 @@ function resumeTraining(){
 function stopTraining(){
  boardEl.querySelectorAll('.piece-token').forEach(el=>el.remove());
  active=false;paused=false;countdownToken++;if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
- countdownOverlay.hidden=true;stopChallenge();clearModeTimers();clearAnswerFeedback();
+ countdownOverlay.hidden=true;stopChallenge();clearModeTimers();clearMemoryMarks();clearAnswerFeedback();
  if(roundTimer){clearInterval(roundTimer);roundTimer=null}
  disconnectMicrophone();listening=false;recognitionStarting=false;
  window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();target=null;renderTargetHighlight();renderTimer(Number(timerModeEl.value)||0);
@@ -727,21 +766,7 @@ boardEl.addEventListener('click',event=>{
     }
     return;
   }
-  if(mode==='memory'){
-    if(memoryFlashTimer!==null||memoryFlashIndex<memorySequence.length)return;
-    attempts++;
-    if(tapped===memorySequence[memoryIndex]){
-      score++;streak++;updateStats();playAnswerSound(true);squareEl.classList.add('memory-picked');
-      memoryIndex++;
-      if(memoryIndex===memorySequence.length){setStatus('Memory sequence completed!','good');window.setTimeout(()=>{if(active)beginMemory()},650)}
-      else setStatus(`Correct — ${memoryIndex} of ${memorySequence.length}.`);
-    }else{
-      streak=0;updateStats();playAnswerSound(false);squareEl.classList.add('answer-wrong');
-      setStatus('Wrong square. Watch the sequence again.','bad');
-      window.setTimeout(()=>{if(active)beginMemory()},550);
-    }
-    return;
-  }
+  if(mode==='memory'){tapMemory(squareEl);return}
   if(currentDirection()!=='speak'&&mode!=='find')return;
   const correct=mode==='file'?tapped[0]===target[0]:mode==='rank'?tapped[1]===target[1]:tapped===target;
   attempts++;recordSquare(target,correct);

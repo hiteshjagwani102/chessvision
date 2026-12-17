@@ -558,7 +558,242 @@ jobs:
               @Override public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(NativeTTSPlugin.class);
                   registerPlugin(NativeVoskPlugin.class);
+                  registerPlugin(NativeSherpaSpeechPlugin.class);
                   super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+
+
+      - name: Add Sherpa-ONNX streaming offline speech recognition
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/settings.gradle')
+          s = p.read_text()
+          if 'https://jitpack.io' not in s:
+              s = s.replace('mavenCentral()', "mavenCentral()\\n            maven { url 'https://jitpack.io' }", 1)
+          p.write_text(s)
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'sherpa-onnx:v2.0.4' not in s:
+              s = s.replace('dependencies {', "dependencies {\\n    implementation 'com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4'", 1)
+          p.write_text(s)
+          PY
+          MODEL_DIR='android/app/src/main/assets/sherpa-onnx-streaming-zipformer-en-2023-06-26'
+          mkdir -p "$MODEL_DIR"
+          curl -fL --retry 3 --retry-delay 2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2" -o /tmp/sherpa-model.tar.bz2
+          mkdir -p /tmp/sherpa-model
+          tar -xjf /tmp/sherpa-model.tar.bz2 -C /tmp/sherpa-model
+          SOURCE_DIR="/tmp/sherpa-model/sherpa-onnx-streaming-zipformer-en-2023-06-26"
+          cp "$SOURCE_DIR/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx" "$MODEL_DIR/"
+          cp "$SOURCE_DIR/decoder-epoch-99-avg-1-chunk-16-left-128.onnx" "$MODEL_DIR/"
+          cp "$SOURCE_DIR/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx" "$MODEL_DIR/"
+          cp "$SOURCE_DIR/tokens.txt" "$MODEL_DIR/"
+          PACKAGE_DIR='android/app/src/main/java/com/hiteshjagwani102/chessvision'
+          cat > "$PACKAGE_DIR/NativeSherpaSpeechPlugin.java" <<'JAVA'
+          package com.hiteshjagwani102.chessvision;
+
+          import android.Manifest;
+          import android.media.AudioFormat;
+          import android.media.AudioRecord;
+          import android.media.MediaRecorder;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import com.k2fsa.sherpa.onnx.OnlineModelConfig;
+          import com.k2fsa.sherpa.onnx.OnlineRecognizer;
+          import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig;
+          import com.k2fsa.sherpa.onnx.OnlineStream;
+          import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+
+          @CapacitorPlugin(name = "NativeSherpaSpeech", permissions = {
+              @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+          })
+          public class NativeSherpaSpeechPlugin extends Plugin {
+              private static final int SAMPLE_RATE = 16000;
+              private static final String MODEL_DIR = "sherpa-onnx-streaming-zipformer-en-2023-06-26";
+              private final ExecutorService worker = Executors.newSingleThreadExecutor();
+              private volatile boolean active = false;
+              private volatile boolean loading = false;
+              private AudioRecord audioRecord;
+              private Thread captureThread;
+              private OnlineRecognizer recognizer;
+              private PluginCall pendingCall;
+
+              @PluginMethod
+              public void start(PluginCall call) {
+                  if (getPermissionState("microphone") != PermissionState.GRANTED) {
+                      requestPermissionForAlias("microphone", call, "permissionResult");
+                      return;
+                  }
+                  startAfterPermission(call);
+              }
+
+              @PermissionCallback
+              private void permissionResult(PluginCall call) {
+                  if (getPermissionState("microphone") == PermissionState.GRANTED) startAfterPermission(call);
+                  else call.reject("Microphone permission is required for voice practice.");
+              }
+
+              private synchronized void startAfterPermission(PluginCall call) {
+                  if (active) { call.resolve(); return; }
+                  if (loading) { call.reject("Sherpa-ONNX is still loading. Please try again in a moment."); return; }
+                  loading = true;
+                  pendingCall = call;
+                  emitStatus("Preparing offline Sherpa-ONNX speech recognition…");
+                  worker.execute(() -> {
+                      try {
+                          if (recognizer == null) initializeRecognizer();
+                          startCapture();
+                          PluginCall waiting = pendingCall;
+                          pendingCall = null;
+                          loading = false;
+                          if (waiting != null) waiting.resolve();
+                          emitStatus("Sherpa-ONNX is listening offline. Say a square.");
+                      } catch (Exception e) {
+                          loading = false;
+                          PluginCall waiting = pendingCall;
+                          pendingCall = null;
+                          if (waiting != null) waiting.reject("Could not start Sherpa-ONNX: " + e.getMessage());
+                          emitError("Could not start offline Sherpa-ONNX recognition.");
+                          stopCapture();
+                      }
+                  });
+              }
+
+              private void initializeRecognizer() {
+                  String prefix = MODEL_DIR + "/";
+                  OnlineTransducerModelConfig transducer = new OnlineTransducerModelConfig();
+                  transducer.setEncoder(prefix + "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx");
+                  transducer.setDecoder(prefix + "decoder-epoch-99-avg-1-chunk-16-left-128.onnx");
+                  transducer.setJoiner(prefix + "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx");
+                  OnlineModelConfig model = new OnlineModelConfig();
+                  model.setTransducer(transducer);
+                  model.setTokens(prefix + "tokens.txt");
+                  model.setModelType("zipformer2");
+                  model.setNumThreads(2);
+                  model.setDebug(false);
+                  OnlineRecognizerConfig config = new OnlineRecognizerConfig();
+                  config.setModelConfig(model);
+                  config.setEnableEndpoint(true);
+                  recognizer = new OnlineRecognizer(getContext().getAssets(), config);
+              }
+
+              private void startCapture() throws Exception {
+                  int minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE,
+                      AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                  if (minBuffer <= 0) throw new IllegalStateException("Android returned an invalid microphone buffer size.");
+                  int bufferBytes = Math.max(minBuffer, SAMPLE_RATE / 5 * 2);
+                  audioRecord = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                      SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT, bufferBytes);
+                  if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+                      audioRecord.release();
+                      audioRecord = null;
+                      throw new IllegalStateException("Android could not initialize the microphone.");
+                  }
+                  audioRecord.startRecording();
+                  active = true;
+                  captureThread = new Thread(this::processAudio, "ChessVision-Sherpa-Audio");
+                  captureThread.start();
+              }
+
+              private void processAudio() {
+                  OnlineStream stream = recognizer.createStream("");
+                  short[] pcm = new short[1600];
+                  try {
+                      while (active) {
+                          AudioRecord source = audioRecord;
+                          if (source == null) break;
+                          int read = source.read(pcm, 0, pcm.length);
+                          if (read <= 0) {
+                              if (read < 0 && active) emitError("Android microphone capture failed (" + read + ").");
+                              continue;
+                          }
+                          float[] samples = new float[read];
+                          for (int i = 0; i < read; i++) samples[i] = pcm[i] / 32768.0f;
+                          stream.acceptWaveform(samples, SAMPLE_RATE);
+                          while (recognizer.isReady(stream)) recognizer.decode(stream);
+                          String text = recognizer.getResult(stream).getText();
+                          if (text != null && !text.trim().isEmpty()) emitPartial(text.trim());
+                          if (recognizer.isEndpoint(stream)) {
+                              String finalText = text == null ? "" : text.trim();
+                              recognizer.reset(stream);
+                              if (!finalText.isEmpty()) emitTranscription(finalText);
+                          }
+                      }
+                  } catch (Exception e) {
+                      if (active) emitError("Sherpa-ONNX audio processing failed: " + e.getMessage());
+                  } finally {
+                      stream.release();
+                  }
+              }
+
+              private void emitPartial(String text) {
+                  JSObject data = new JSObject();
+                  data.put("text", text);
+                  notifyListeners("partial", data);
+              }
+
+              private void emitTranscription(String text) {
+                  JSObject data = new JSObject();
+                  data.put("text", text);
+                  data.put("confidence", 0.0);
+                  notifyListeners("transcription", data);
+              }
+
+              private void emitStatus(String message) {
+                  JSObject data = new JSObject();
+                  data.put("message", message);
+                  notifyListeners("status", data);
+              }
+
+              private void emitError(String message) {
+                  JSObject data = new JSObject();
+                  data.put("message", message);
+                  notifyListeners("error", data);
+              }
+
+              private synchronized void stopCapture() {
+                  active = false;
+                  AudioRecord source = audioRecord;
+                  if (source != null) {
+                      try { source.stop(); } catch (Exception ignored) {}
+                  }
+                  Thread thread = captureThread;
+                  if (thread != null && thread != Thread.currentThread()) {
+                      try { thread.join(700); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                  }
+                  captureThread = null;
+                  if (source != null) {
+                      try { source.release(); } catch (Exception ignored) {}
+                      audioRecord = null;
+                  }
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  stopCapture();
+                  if (call != null) call.resolve();
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  stopCapture();
+                  if (recognizer != null) {
+                      recognizer.release();
+                      recognizer = null;
+                  }
+                  worker.shutdownNow();
+                  super.handleOnDestroy();
               }
           }
           JAVA

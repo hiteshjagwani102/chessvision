@@ -47,7 +47,7 @@ h1{margin:0;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
 .square.answer-wrong{background:var(--bad);box-shadow:inset 0 0 0 3px #fff0f1}
 @keyframes pop{from{filter:brightness(1.4)}}
 .board.game-initializing .square{animation:pop .5s ease-out}
-.piece-token{z-index:4;width:88%;height:88%;color:#f8f7ef;--piece-outline:#243044;--piece-detail:#9aa6b6;filter:drop-shadow(0 2px 1px #0008);cursor:grab;touch-action:none;user-select:none}
+.piece-token{z-index:4;width:96%;height:96%;filter:drop-shadow(0 2px 1px #0008);cursor:grab;touch-action:none;user-select:none}
 .piece-token.selected{filter:drop-shadow(0 0 5px var(--amber));transform:scale(1.1)}
 .staunton-piece{width:100%;height:100%;display:block;overflow:visible}
 .move-announcement{position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(48px,16vw,84px);font-weight:900;color:#fff;text-shadow:0 2px 14px #000c;pointer-events:none;opacity:0;visibility:hidden}
@@ -113,7 +113,7 @@ h2{margin:0;font-size:20px}
 .intro-board i{animation:tile-in .35s cubic-bezier(.2,.8,.3,1.3) calc(var(--n) * 55ms) both}
 .intro-board .l{background:var(--light)}.intro-board .d{background:var(--dark)}
 .intro-target{position:absolute;left:25%;top:25%;width:25%;height:25%;background:var(--hl);animation:tile-in .3s ease 1.45s both}
-.intro-knight{position:absolute;left:0;top:75%;width:25%;height:25%;fill:#fff;stroke:#243044;stroke-width:3;filter:drop-shadow(0 3px 3px #0008);animation:knight-hop 1.1s ease-in-out .5s both}
+.intro-knight{position:absolute;left:0;top:75%;width:25%;height:25%;filter:drop-shadow(0 3px 3px #0008);animation:knight-hop 1.1s ease-in-out .5s both}
 @keyframes tile-in{from{opacity:0;transform:scale(.2) rotate(-25deg)}}
 @keyframes knight-hop{0%{opacity:0;transform:translate(0,-60%)}20%{opacity:1;transform:translate(0,0)}55%{transform:translate(0,-215%) scale(1.18)}70%{transform:translate(0,-200%)}100%{transform:translate(100%,-200%)}}
 .intro-name{font-size:28px;font-weight:800;margin-top:10px;animation:rise .45s ease .8s both}.intro-tagline{font-size:13px;color:var(--muted);animation:rise .45s ease 1s both}
@@ -123,7 +123,8 @@ h2{margin:0;font-size:20px}
 .confetti{width:8px;height:12px}.spark{width:8px;height:8px;border-radius:50%}
 .glyph{font-size:30px}.ring{width:60px;height:60px;border-radius:50%;border:3px solid}
 .rays{width:320px;height:320px;border-radius:50%;background:repeating-conic-gradient(var(--hl) 0 10deg,transparent 10deg 30deg);mask:radial-gradient(circle,#000 20%,transparent 70%)}
-.crown{font-size:120px;color:var(--hl);text-shadow:0 6px 24px #000a}
+.crown{width:140px;height:140px;filter:drop-shadow(0 0 14px var(--hl)) drop-shadow(0 6px 10px #000a)}
+.glyph.piece{width:44px;height:44px}
 .cheer{z-index:91;padding:10px 20px;border-radius:99px;background:var(--hl);color:#14102a;font-weight:900;font-size:20px;white-space:nowrap}
 .square[data-order]::after{content:attr(data-order);position:absolute;font-size:18px;font-weight:900;color:#14102a}
 .square.memory-missed{background:var(--hl);box-shadow:inset 0 0 0 3px #fff}

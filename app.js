@@ -247,19 +247,12 @@ function attemptPieceMove(squareEl){
   window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),600);
  }
 }
-const STAUNTON_PATHS={
- Queen:'M18 82H82V89H18Z M24 78L29 45L42 61L50 24L58 61L71 45L76 78Z M20 39L15 24L26 29L32 17L40 29L50 10L60 29L68 17L74 29L85 24L80 39L70 35L50 43L30 35Z',
- Rook:'M18 82H82V89H18Z M24 78L29 34H71L76 78Z M24 34V17H34V25H43V17H57V25H66V17H76V34Z',
- Bishop:'M18 82H82V89H18Z M25 78L31 61L38 51Q24 31 39 17Q50 7 61 17Q76 31 62 51L69 61L75 78Z M42 20L58 47 M40 53Q50 60 60 53',
- Knight:'M18 82H82V89H18Z M25 78L30 61L25 48L31 31L47 15L69 22L78 43L66 40L59 51L71 78Z M47 15L43 35L58 32L69 22Z M45 27L49 27',
- King:'M18 82H82V89H18Z M25 78L30 60L39 51L35 39L44 29L56 29L65 39L61 51L70 60L75 78Z M50 8V29 M39 18H61',
- Pawn:'M18 82H82V89H18Z M27 78L32 61L42 53L39 44Q30 35 36 24Q42 12 50 12Q58 12 64 24Q70 35 61 44L58 53L68 61L73 78Z'
-};
-function renderStauntonPiece(type){
- const d=STAUNTON_PATHS[type]||STAUNTON_PATHS.Pawn;
+// Chess pieces: the "Cburnett" set by Colin M.L. Burnett, used under the BSD licence (see icons/PIECES-LICENSE.txt).
+const PIECE_ART={"King": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22.5 11.63V6M20 8h5\" stroke-linejoin=\"miter\"/><path d=\"M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5\" fill=\"#fff\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"/><path d=\"M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z\" fill=\"#fff\"/><path d=\"M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0\"/></g>", "Queen": "<g fill=\"#fff\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z\"/><path d=\"M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z\" stroke-linecap=\"butt\"/><path d=\"M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0\" fill=\"none\"/></g>", "Rook": "<g fill=\"#fff\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5\" stroke-linecap=\"butt\"/><path d=\"M34 14l-3 3H14l-3-3\"/><path d=\"M31 17v12.5H14V17\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"/><path d=\"M31 29.5l1.5 2.5h-20l1.5-2.5\"/><path d=\"M11 14h23\" fill=\"none\" stroke-linejoin=\"miter\"/></g>", "Bishop": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g fill=\"#fff\" stroke-linecap=\"butt\"><path d=\"M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z\"/></g><path d=\"M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5\" stroke-linejoin=\"miter\"/></g>", "Knight": "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18\" style=\"fill:#ffffff; stroke:#000000;\"/><path d=\"M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10\" style=\"fill:#ffffff; stroke:#000000;\"/><path d=\"M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z\" style=\"fill:#000000; stroke:#000000;\"/><path d=\"M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z\" transform=\"matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)\" style=\"fill:#000000; stroke:#000000;\"/></g>"};
+function renderPiece(type){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','staunton-piece');svg.setAttribute('aria-hidden','true');
- svg.innerHTML='<defs><linearGradient id="pieceShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="currentColor"/><stop offset="1" stop-color="#777"/></linearGradient></defs><path d="'+d+'" fill="currentColor" stroke="var(--piece-outline)" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 81H77M31 73H69" fill="none" stroke="var(--piece-detail)" stroke-width="2.2" stroke-linecap="round"/>';
+ svg.setAttribute('viewBox','0 0 45 45');svg.setAttribute('class','staunton-piece');svg.setAttribute('aria-hidden','true');
+ svg.innerHTML=PIECE_ART[type];
  return svg;
 }
 function startPieceChallenge(){
@@ -269,7 +262,7 @@ function startPieceChallenge(){
  const piece=PIECES[Math.floor(Math.random()*PIECES.length)];let from,moves=[];
  do{from=randomSquare();moves=pieceMoves(piece.name,from)}while(!moves.length);
  pieceType=piece.name;pieceSource=from;pieceLegalMoves=moves;target=moves[Math.floor(Math.random()*moves.length)];
- const token=document.createElement('span');token.className='piece-token';token.appendChild(renderStauntonPiece(piece.name));token.setAttribute('aria-label',piece.name);token.setAttribute('role','button');token.setAttribute('tabindex','0');token.title='Tap to select, or drag to the announced square';
+ const token=document.createElement('span');token.className='piece-token';token.appendChild(renderPiece(piece.name));token.setAttribute('aria-label',piece.name);token.setAttribute('role','button');token.setAttribute('tabindex','0');token.title='Tap to select, or drag to the announced square';
  token.addEventListener('pointerdown',event=>{
   if(!active||paused||answerFeedbackActive)return;
   pieceDragging=true;pieceMoved=false;piecePointerX=event.clientX;piecePointerY=event.clientY;
@@ -468,12 +461,13 @@ const move=(x,y,extra='')=>`translate(-50%,-50%) translate(${x}px,${y}px) ${extr
 const EFFECTS={
  confetti(){for(let i=0;i<34;i++){const x=between(-.45,.45)*innerWidth,y=between(-200,-60),spin=between(-360,360);particle('confetti','',[{transform:move(0,0)},{transform:move(x*.7,y,`rotate(${spin/2}deg)`),offset:.35},{transform:move(x,y+360,`rotate(${spin}deg)`),opacity:0}],{duration:between(900,1400)}).style.background=FX_COLORS[i%4]}},
  fireworks(){[[-90,-60,0],[100,-20,250],[0,80,500]].forEach(([cx,cy,delay],burst)=>{for(let i=0;i<18;i++){const angle=i/18*Math.PI*2,r=between(70,110);particle('spark','',[{transform:move(cx,cy),opacity:0},{opacity:1,offset:.1},{transform:move(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r+30,'scale(.3)'),opacity:0}],{duration:900,delay}).style.background=FX_COLORS[(burst+i%2)%4]}})},
- pieceRain(){for(let i=0;i<24;i++){const x=between(-.48,.48)*innerWidth;particle('glyph','♔♕♖♗♘'[i%5]+'\uFE0E',[{transform:move(x,-innerHeight*.45),opacity:0},{opacity:1,offset:.15},{transform:move(x,innerHeight*.7,`rotate(${between(-180,180)}deg)`),opacity:.6}],{duration:between(1100,1600),delay:between(0,400)}).style.color=FX_COLORS[i%4]}},
+ pieceRain(){for(let i=0;i<24;i++){const x=between(-.48,.48)*innerWidth;const piece=particle('glyph piece','',[{transform:move(x,-innerHeight*.45),opacity:0},{opacity:1,offset:.15},{transform:move(x,innerHeight*.7,`rotate(${between(-180,180)}deg)`),opacity:.6}],{duration:between(1100,1600),delay:between(0,400)});piece.appendChild(renderPiece(Object.keys(PIECE_ART)[i%5]))}},
  shockwave(){for(let i=0;i<4;i++)particle('ring','',[{transform:move(0,0,'scale(.1)'),opacity:1},{transform:move(0,0,'scale(7)'),opacity:0}],{duration:1100,delay:i*170}).style.borderColor=FX_COLORS[i%4]},
  starSpiral(){for(let i=0;i<30;i++){const angle=i*.62,r=30+i*6;particle('glyph','★',[{transform:move(0,0,'scale(0)'),opacity:0},{transform:move(Math.cos(angle)*r,Math.sin(angle)*r,'scale(1.2) rotate(180deg)'),opacity:1,offset:.6},{transform:move(Math.cos(angle+1)*r*1.3,Math.sin(angle+1)*r*1.3,'scale(.2) rotate(360deg)'),opacity:0}],{duration:1100,delay:i*22}).style.color=FX_COLORS[i%2]}},
  crown(){
   particle('rays','',[{transform:move(0,0,'scale(.2) rotate(0deg)'),opacity:0},{opacity:.8,offset:.25},{transform:move(0,0,'scale(1.3) rotate(120deg)'),opacity:0}],{duration:1600});
-  particle('crown','♛\uFE0E',[{transform:move(0,-innerHeight*.4,'scale(.5)'),opacity:0},{transform:move(0,10,'scale(1.25)'),opacity:1,offset:.35},{transform:move(0,-6,'scale(1)'),opacity:1,offset:.5},{transform:move(0,0,'scale(1)'),opacity:1,offset:.82},{transform:move(0,-30,'scale(.8)'),opacity:0}],{duration:1600});
+  const queen=particle('crown','',[{transform:move(0,-innerHeight*.4,'scale(.5)'),opacity:0},{transform:move(0,10,'scale(1.25)'),opacity:1,offset:.35},{transform:move(0,-6,'scale(1)'),opacity:1,offset:.5},{transform:move(0,0,'scale(1)'),opacity:1,offset:.82},{transform:move(0,-30,'scale(.8)'),opacity:0}],{duration:1600});
+  queen.appendChild(renderPiece('Queen'));
   EFFECTS.confetti();
  }
 };

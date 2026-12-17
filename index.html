@@ -9,35 +9,12 @@
   <link rel="icon" href="./icons/icon.svg?v=11" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon.svg?v=11">
   <title>SquareMind Chess – Chess Square &amp; Piece Movement Trainer</title>
-  <link rel="stylesheet" href="./style.css?v=70">
+  <link rel="stylesheet" href="./style.css?v=71">
 </head>
 <body>
-  <div class="intro-splash" aria-label="SquareMind Chess" role="status">
-    <div class="intro-mark" aria-hidden="true">
-      <svg viewBox="0 0 512 512" role="presentation">
-
-<defs>
-  <clipPath id="splash-icon-board-clip"><rect x="72" y="72" width="368" height="368" rx="38"/></clipPath>
-  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#243d32" flood-opacity=".22"/></filter>
-</defs>
-<rect width="512" height="512" rx="112" fill="#f7f8f4"/>
-<g clip-path="url(#splash-icon-board-clip)">
-  <rect x="72" y="72" width="184" height="184" fill="#77917b"/>
-  <rect x="256" y="72" width="184" height="184" fill="#e8e5dc"/>
-  <rect x="72" y="256" width="184" height="184" fill="#e8e5dc"/>
-  <rect x="256" y="256" width="184" height="184" fill="#77917b"/>
-</g>
-<rect x="72" y="72" width="368" height="368" rx="38" fill="none" stroke="#536f5c" stroke-opacity=".16" stroke-width="4"/>
-<g filter="url(#shadow)">
-  <circle cx="256" cy="256" r="67" fill="#ffffff" stroke="#536f5c" stroke-width="10"/>
-  <circle cx="256" cy="256" r="53" fill="none" stroke="#dce5dc" stroke-width="3"/>
-  <path d="M256 216v42l27 17" fill="none" stroke="#536f5c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="5.5" fill="#536f5c"/>
-  <path d="M239 181h34M256 181v8" fill="none" stroke="#536f5c" stroke-width="9" stroke-linecap="round"/>
-  <path d="M294 208l8-8" fill="none" stroke="#d9f36a" stroke-width="6" stroke-linecap="round"/>
-</g>
-</svg>    </div>
-    <div class="intro-name">SquareMind <strong>Chess</strong></div>
+  <div class="intro-splash" id="intro" aria-label="SquareMind Chess" role="status">
+    <div class="intro-board" aria-hidden="true"><i class="l" style="--n:0"></i><i class="d" style="--n:1"></i><i class="l" style="--n:2"></i><i class="d" style="--n:3"></i><i class="d" style="--n:1"></i><i class="l" style="--n:2"></i><i class="d" style="--n:3"></i><i class="l" style="--n:4"></i><i class="l" style="--n:2"></i><i class="d" style="--n:3"></i><i class="l" style="--n:4"></i><i class="d" style="--n:5"></i><i class="d" style="--n:3"></i><i class="l" style="--n:4"></i><i class="d" style="--n:5"></i><i class="l" style="--n:6"></i><b class="intro-target"></b><svg class="intro-knight" viewBox="0 0 100 100"><path d="M18 82H82V89H18Z M25 78L30 61L25 48L31 31L47 15L69 22L78 43L66 40L59 51L71 78Z"/></svg></div>
+    <div class="intro-name">SquareMind Chess</div>
     <div class="intro-tagline">See the board. Think ahead.</div>
   </div>
   <main class="app">
@@ -97,6 +74,6 @@
 
     <footer>Voice recognition runs offline with the Vosk speech model bundled in the app.</footer>
   </main>
-  <script src="./app.js?v=65"></script>
+  <script src="./app.js?v=66"></script>
 </body>
 </html>

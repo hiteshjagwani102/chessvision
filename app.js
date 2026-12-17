@@ -409,8 +409,22 @@ function beginMemory(){
   };
   flashNext();
 }
+function celebrate(message){
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const cheer=document.createElement('div');cheer.className='cheer';cheer.textContent=message;cheer.setAttribute('aria-hidden','true');document.body.appendChild(cheer);
+ cheer.animate([{opacity:0,scale:.5},{opacity:1,scale:1.1,offset:.2},{opacity:1,scale:1,offset:.8},{opacity:0,scale:.9}],{duration:1200}).onfinish=()=>cheer.remove();
+ const colors=['var(--hl)','var(--accent)','var(--light)','#2fbf7f'];
+ for(let i=0;i<32;i++){
+  const bit=document.createElement('div');bit.className='confetti';bit.style.background=colors[i%4];bit.style.left='50%';bit.style.top='34%';document.body.appendChild(bit);
+  const x=(Math.random()-.5)*innerWidth*.9,y=-60-Math.random()*160,spin=Math.random()*720-360;
+  bit.animate([{transform:'translate(0,0)'},{transform:`translate(${x*.7}px,${y}px) rotate(${spin/2}deg)`,offset:.35},{transform:`translate(${x}px,${y+360}px) rotate(${spin}deg)`,opacity:0}],{duration:900+Math.random()*500,easing:'ease-out'}).onfinish=()=>bit.remove();
+ }
+}
+let countedStreak=0;
 function updateStats(){
-  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily()}
+  if(streak>countedStreak&&streak%5===0)celebrate(`${streak} in a row!`);
+  countedStreak=streak;
+  if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL)celebrate('Daily goal reached!')}
   countedScore=score;
   scoreEl.textContent=score;streakEl.textContent=streak;
   accuracyEl.textContent=attempts?Math.round(score/attempts*100)+'%':'—';
@@ -657,6 +671,7 @@ loadAndroidVoices();
 function setSettingsOpen(open){document.body.classList.toggle('settings-open',open);settingsSidebar?.setAttribute('aria-hidden',String(!open));settingsOpen?.setAttribute('aria-expanded',String(open));}
 settingsOpen?.addEventListener('click',()=>setSettingsOpen(true));settingsClose?.addEventListener('click',()=>setSettingsOpen(false));settingsBackdrop?.addEventListener('click',()=>setSettingsOpen(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'){setSettingsOpen(false);setProgressOpen(false)}});
 progressOpen?.addEventListener('click',()=>setProgressOpen(true));progressClose?.addEventListener('click',()=>setProgressOpen(false));
+document.getElementById('intro')?.addEventListener('click',event=>event.currentTarget.remove());
 const THEME_KEY='chessvision-theme-v1';
 const THEMES=[['violet','Violet','#a78bfa'],['ocean','Ocean','#4cc3ff'],['forest','Forest','#7ed08f'],['walnut','Walnut','#e0a458'],['rose','Rose','#ff8fb1'],['graphite','Graphite','#e6e9ee']];
 function applyTheme(name){

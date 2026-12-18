@@ -2,7 +2,7 @@
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
  --bg:#262522;--panel:#32302d;--line:#454340;--muted:#b5b2ad;--accent:#9bbf6a;--ink:#1c2610;--hl:#f0e27c;--light:#ebecd0;--dark:#779556;--text:#eceae6;--amber:var(--hl);--good:#6fa85a;--bad:#d0655f;background:var(--bg);color:var(--text)}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{height:100dvh;background:var(--bg);padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+body{height:100dvh;background:var(--bg);padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left))}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;border:0;background:var(--panel);border-radius:12px;font-weight:700}
 button:active:not(:disabled){transform:scale(.96)}
@@ -170,5 +170,33 @@ footer{display:none}
 .quiz[data-mode=knight] [data-color]{display:none}
 .square.quiz-found{background-image:linear-gradient(#81b64ccc,#81b64ccc)}
 .square.quiz-missed{box-shadow:inset 0 0 0 4px var(--hl)}
+/* Tablets in portrait: a wider column and slightly larger controls. */
+@media(min-width:700px) and (orientation:portrait){
+ .app{width:min(100%,700px);gap:12px;padding:16px 0}
+ h1{font-size:24px}.stats span{font-size:24px}.stats small{font-size:13px}
+ .controls{grid-template-columns:60px 60px 1fr 60px 60px}.controls button{height:62px}
+ .status{font-size:15px}.status.prompt{font-size:36px}
+ .mode-bar{min-height:44px;font-size:15px}.quiz strong{font-size:30px}.quiz-actions button{min-height:52px}
+}
+/* Landscape (phones, tablets, desktop): board on the left, everything else on the right. */
+@media(orientation:landscape) and (min-width:560px){
+ .app{width:min(100%,1100px);display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38vw,380px);grid-template-rows:auto auto auto auto 1fr auto;grid-template-areas:"board head" "board stats" "board mode" "board quiz" "board status" "board controls";column-gap:16px;row-gap:8px;align-items:start}
+ .board-wrap{grid-area:board;height:100%}
+ .app-header{grid-area:head}.stats{grid-area:stats}.mode-bar{grid-area:mode}.quiz{grid-area:quiz}.status{grid-area:status;align-self:center;flex:none}.controls{grid-area:controls}
+ .quiz[hidden]{display:none}
+ .stats span{font-size:18px}
+ .settings-sidebar{top:0;bottom:0;left:auto;right:0;margin:0;width:min(400px,92vw);max-width:none;max-height:none;height:100dvh;border-radius:20px 0 0 20px;transform:translateX(105%);padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) 16px}
+ body.settings-open .settings-sidebar{transform:none}
+}
+@media(orientation:landscape) and (max-height:460px){
+ .app{row-gap:5px;padding:4px 0}
+ .app-header h1{font-size:17px}.daily{margin-top:2px}
+ .header-actions button{width:36px;height:36px}
+ .stats{padding:3px 0}.stats span{font-size:16px}.stats small{font-size:10px}
+ .mode-bar{min-height:32px;font-size:12px}
+ .controls button{height:40px}
+ .status.prompt{font-size:22px}.quiz strong{font-size:20px}.quiz-actions button{min-height:38px}
+ .countdown-number{font-size:96px}
+}
 @media(max-height:620px){.app{gap:5px;padding:4px 0}.stats{padding:2px 0}.stats small{font-size:10px}.controls button{height:42px}.status{flex-basis:28px}.status.prompt{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.move-announcement.is-visible{animation-duration:.9s!important}.intro-splash{animation-delay:.3s}.intro-board *{animation-delay:0s!important}}

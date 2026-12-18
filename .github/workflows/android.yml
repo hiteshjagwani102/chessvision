@@ -188,7 +188,9 @@ jobs:
                           item.put("quality", voice.getQuality());
                           Set<String> features = voice.getFeatures();
                           String voiceName = voice.getName().toLowerCase();
-                          item.put("male", (features != null && features.contains("gender=male")) || voiceName.contains("male"));
+                          boolean femaleVoice = (features != null && features.contains("gender=female")) || voiceName.contains("female");
+                          item.put("female", femaleVoice);
+                          item.put("male", !femaleVoice && ((features != null && features.contains("gender=male")) || voiceName.contains("male")));
                           item.put("networkRequired", voice.isNetworkConnectionRequired());
                           voices.put(item);
                       }

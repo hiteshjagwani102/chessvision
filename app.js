@@ -716,11 +716,20 @@ async function loadAndroidVoices(){
    return score(b)-score(a);
   });
   const current=savedSettings.voice||voiceSelectEl.value;
-  voiceSelectEl.innerHTML='<option value="">System default voice</option>';
+  voiceSelectEl.innerHTML='<option value="">Phone default</option>';
+  const regionNames=new Intl.DisplayNames(['en'],{type:'region'});
+  const count={};
+  const describe=voice=>{
+   const [language,region]=voice.locale.split('-');
+   const place={US:'American',GB:'British',IN:'Indian',AU:'Australian',CA:'Canadian',IE:'Irish',ZA:'South African',NZ:'New Zealand',NG:'Nigerian',PH:'Philippine',SG:'Singapore'}[region]||(region?regionNames.of(region):'');
+   const gender=voice.male?'Male':voice.female?'Female':'';
+   const key=place+gender;count[key]=(count[key]||0)+1;
+   const where=place?`${place} English`:'English';
+   return `${where} · ${gender?gender+' ':''}voice ${count[key]}${voice.networkRequired?' · needs internet':''}`;
+  };
   voices.forEach(voice=>{
    const option=document.createElement('option');
-   option.value=voice.name;
-   option.textContent=(voice.male?'Male · ':'')+voice.locale+' · '+voice.name+(voice.networkRequired?' (online)':' (offline)');
+   option.value=voice.name;option.textContent=describe(voice);
    voiceSelectEl.appendChild(option);
   });
   const preferred=voices.find(v=>v.locale?.toLowerCase()==='en-in'&&v.male)||voices.find(v=>v.locale?.toLowerCase()==='en-in')||voices.find(v=>v.male)||voices[0];

@@ -201,8 +201,9 @@ footer{display:none}
 @media(max-height:620px){.app{gap:5px;padding:4px 0}.stats{padding:2px 0}.stats small{font-size:10px}.controls button{height:42px}.status{flex-basis:28px}.status.prompt{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.move-announcement.is-visible{animation-duration:.9s!important}.intro-splash{animation-delay:.3s}.intro-board *{animation-delay:0s!important}}
 .spot-options{display:none}
-.quiz[data-mode=spot] .spot-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:8px;width:100%;margin-top:4px}
-.spot-options button{min-height:50px;font-size:20px;font-weight:800;background:var(--bg);border:2px solid var(--line);color:var(--text)}
+.quiz[data-mode=spot] .spot-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.quiz[data-mode=spot] #quizQuestion,.quiz[data-mode=spot] #quizSub,.quiz[data-mode=spot] .quiz-actions{display:none}
+.spot-options button{min-height:46px;font-size:20px;font-weight:800;background:var(--bg);border:2px solid var(--line);color:var(--text)}
 .spot-options button.right{background:var(--good);border-color:var(--good);color:#10200a;opacity:1}
 .spot-options button.wrong{background:var(--bad);border-color:var(--bad);color:#fff;opacity:1}
 .quiz[data-mode=spot] [data-color],.quiz[data-mode=piece] [data-color]{display:none}

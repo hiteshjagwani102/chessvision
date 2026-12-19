@@ -179,7 +179,7 @@ function startChallenge(seconds=challengeSeconds){
   }
  },100);
 }
-function updateModeUI(){const mode=currentMode();modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
+function updateModeUI(){const mode=currentMode();if(!active){if(mode==='spot')spotPlaceholders();else quizPanel.hidden=true}modeHintEl.textContent=modeDescriptions[mode];timerModeEl.disabled=mode==='challenge';if(mode==='challenge')renderTimer(challengeSeconds,true);else renderTimer(Number(timerModeEl.value)||0)}
 function pieceNotation(){return ({Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K',Pawn:''})[pieceType]+target}
 function announceText(text){
  const overlay=document.getElementById('moveAnnouncement');
@@ -792,8 +792,14 @@ function knightMoves(from){
 const spokenSquare=square=>`${square[0].toUpperCase()} ${square[1]}`;
 function clearQuizMarks(){boardEl.querySelectorAll('.quiz-found,.quiz-missed,.answer-correct,.answer-wrong,.spot-option').forEach(el=>el.classList.remove('quiz-found','quiz-missed','answer-correct','answer-wrong','spot-option'))}
 function markSquare(square,name){boardEl.querySelector(`[data-square="${square}"]`)?.classList.add(name)}
-function stopQuiz(){quizToken++;if(quizTimeout){clearTimeout(quizTimeout);quizTimeout=null}quiz=null;quizPanel.hidden=true;clearQuizMarks();spotOptionsEl.replaceChildren();boardEl.querySelectorAll('.spot-token').forEach(el=>el.remove())}
-// Spot the move: a piece moves on the board, vanishes, and you pick where it landed.
+function stopQuiz(){quizToken++;if(quizTimeout){clearTimeout(quizTimeout);quizTimeout=null}quiz=null;clearQuizMarks();boardEl.querySelectorAll('.spot-token').forEach(el=>el.remove());if(currentMode()==='spot')spotPlaceholders();else{quizPanel.hidden=true;spotOptionsEl.replaceChildren()}}
+// Spot the move: a piece moves on the board, vanishes, and you pick the move that was played.
+const PIECE_LETTER={Queen:'Q',Rook:'R',Bishop:'B',Knight:'N',King:'K'};
+function spotPlaceholders(){
+ quizPanel.hidden=false;quizPanel.dataset.mode='spot';
+ spotOptionsEl.replaceChildren();
+ for(let i=0;i<4;i++){const button=document.createElement('button');button.type='button';button.disabled=true;button.textContent='·';spotOptionsEl.appendChild(button)}
+}
 function startSpot(){
  const steps=Math.min(3,1+Math.floor(streak/5));
  const piece=PIECES[Math.floor(Math.random()*PIECES.length)].name;
@@ -807,45 +813,47 @@ function startSpot(){
   }
   if(path.length===steps+1)break;
  }
- const answer=path[path.length-1];
- const pool=[...pieceMoves(piece,path[path.length-2]),...pieceMoves(piece,path[0]),...pieceMoves(piece,answer)].filter(s=>s!==answer&&s!==path[0]);
- const wrong=shuffle([...new Set(pool)]).slice(0,3);
- while(wrong.length<3){const s=randomSquare();if(s!==answer&&s!==path[0]&&!wrong.includes(s))wrong.push(s)}
+ const answer=path[path.length-1],previous=path[path.length-2];
+ const pool=[...pieceMoves(piece,previous),...pieceMoves(piece,path[0]),...pieceMoves(piece,answer)].filter(s=>s!==answer&&s!==path[0]);
+ const squares=shuffle([...new Set(pool)]).slice(0,3);
+ while(squares.length<3){const s=randomSquare();if(s!==answer&&s!==path[0]&&!squares.includes(s))squares.push(s)}
+ // Every option has its own square, so a spoken square always picks one option.
+ // One wrong option uses a different piece that could also reach it, to keep you honest about which piece moved.
+ const others=PIECES.map(p=>p.name).filter(name=>name!==piece);
+ const options=shuffle([{square:answer,label:PIECE_LETTER[piece]+answer},...squares.map((square,index)=>{
+  const alternative=index===0?shuffle(others).find(name=>pieceMoves(name,previous).includes(square)):null;
+  return {square,label:PIECE_LETTER[alternative||piece]+square};
+ })]);
  target=null;promptStartedAt=0;
- quiz={mode:'spot',square:path[0],piece,path,answer,options:shuffle([answer,...wrong]),phase:'watch',mistakes:0,targets:[],found:new Set()};
- quizPanel.hidden=false;quizPanel.dataset.mode='spot';
- document.getElementById('quizQuestion').textContent=`Watch the ${piece.toLowerCase()}`;
- document.getElementById('quizSub').textContent=steps>1?`${steps} moves in a row`:'One move';
- spotOptionsEl.replaceChildren();renderTimer(Number(timerModeEl.value)||0);setStatus('');
+ quiz={mode:'spot',square:path[0],piece,path,answer,answerLabel:PIECE_LETTER[piece]+answer,options,phase:'watch',mistakes:0,targets:[],found:new Set()};
+ spotPlaceholders();renderTimer(Number(timerModeEl.value)||0);setStatus('Watch the move…');
  void playSpot();
 }
 function spotToken(type){const el=document.createElement('span');el.className='piece-token spot-token';el.appendChild(renderPiece(type));return el}
 async function playSpot(){
  const token=quizToken,q=quiz,wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms)),gone=()=>token!==quizToken||!active||paused;
- disconnectMicrophone();listening=false;recognitionStarting=false;
  const piece=spotToken(q.piece);
  boardEl.querySelector(`[data-square="${q.path[0]}"]`)?.appendChild(piece);
  piece.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});
- if(window.Capacitor?.Plugins?.NativeTTS)await Promise.race([say(`Watch the ${q.piece}.`,true).catch(()=>{}),wait(4000)]);
- else await wait(500);
+ await wait(650);if(gone())return;
  for(let i=1;i<q.path.length;i++){
-  await wait(380);if(gone())return;
   glideTo(piece,boardEl.querySelector(`[data-square="${q.path[i]}"]`),560);
   playNotes([[300+i*50,0,.09]],'triangle',.07);
-  await wait(760);if(gone())return;
+  await wait(i<q.path.length-1?900:760);if(gone())return;
  }
  await wait(250);if(gone())return;
  piece.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'});
  await wait(300);if(gone())return;
  piece.remove();
- q.options.forEach(square=>{
-  const button=document.createElement('button');button.type='button';button.dataset.square=square;button.textContent=square;
+ spotOptionsEl.replaceChildren();
+ q.options.forEach(({square,label})=>{
+  const button=document.createElement('button');button.type='button';button.dataset.square=square;button.textContent=label;
   spotOptionsEl.appendChild(button);markSquare(square,'spot-option');
  });
- document.getElementById('quizQuestion').textContent=`Where did the ${q.piece.toLowerCase()} land?`;
- document.getElementById('quizSub').textContent='Tap a square or say it.';
  q.phase='choose';promptStartedAt=Date.now();
- await speakThenListen(`Where did the ${q.piece} land?`);
+ setStatus(q.path.length>2?'Where did it end up?':'Which move was played?');
+ startQuizTimer();
+ if(hasVoice())void startListening();
 }
 function revealSpot(correct,chosen){
  const q=quiz;
@@ -913,7 +921,7 @@ function finishQuiz(delay,prefix=''){
 }
 function revealQuiz(reason){
  if(!quiz||answerFeedbackActive)return;
- if(quiz.mode==='spot'){quizToken++;quiz.phase='done';setStatus(`${reason} It landed on ${quiz.answer}.`,'bad');revealSpot(false,'');finishQuiz(1800);return}
+ if(quiz.mode==='spot'){quizToken++;quiz.phase='done';setStatus(`${reason} It was ${quiz.answerLabel}.`,'bad');revealSpot(false,'');finishQuiz(1800);return}
  if(quiz.mode==='color'){const answer=squareColor(quiz.square);setStatus(`${reason} ${quiz.square} is ${answer}.`,'bad');markSquare(quiz.square,'quiz-missed');finishQuiz(1300,`It was ${answer}. `);return}
  const missing=quiz.targets.filter(square=>!quiz.found.has(square));
  missing.forEach(square=>markSquare(square,'quiz-missed'));
@@ -926,13 +934,13 @@ function answerQuiz(raw){
  if(quiz.mode==='spot'){
   if(quiz.phase!=='choose')return;
   const said=parseAnswer(text);
-  if(!said||!quiz.options.includes(said))return;
+  if(!said||!quiz.options.some(option=>option.square===said))return;
   const correct=said===quiz.answer;
   attempts++;if(promptStartedAt)responseTimes.push(Date.now()-promptStartedAt);
   recordSquare(quiz.answer,correct);
   if(correct){score++;streak++}else streak=0;
   quiz.phase='done';updateStats();playAnswerSound(correct);
-  setStatus(correct?`Yes, it landed on ${quiz.answer}.`:`No, it landed on ${quiz.answer}.`,correct?'good':'bad');
+  setStatus(correct?`Yes, ${quiz.answerLabel}.`:`No, it was ${quiz.answerLabel}.`,correct?'good':'bad');
   revealSpot(correct,said);finishQuiz(correct?1200:1900);
   return;
  }
@@ -968,7 +976,7 @@ quizPanel.addEventListener('click',event=>{
  if(button.dataset.color)answerQuiz(button.dataset.color);
  else if(button.dataset.square)answerQuiz(button.dataset.square);
  else if(currentMode()==='piece'){if(active&&!paused&&!answerFeedbackActive&&currentDirection()==='speak')say(pieceSpoken()).catch(()=>{})}
- else if(quiz&&active&&!paused&&!answerFeedbackActive&&(quiz.mode!=='spot'||quiz.phase==='choose'))void speakThenListen(quizSpoken());
+ else if(quiz&&quiz.mode!=='spot'&&active&&!paused&&!answerFeedbackActive)void speakThenListen(quizSpoken());
 });
 // Modern pickers that drive the hidden selects.
 const modeSubtitles={square:'Say the highlighted square',find:'Tap the named square',color:'Eyes-free: picture it',knight:'Eyes-free: find its jumps',weak:'Practise your misses',challenge:'Beat the clock',memory:'Repeat the pattern',piece:'Move the piece there',spot:'Where did it land?'};

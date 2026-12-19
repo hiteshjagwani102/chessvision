@@ -1100,7 +1100,12 @@ flipBtn.addEventListener('click',()=>{
   flipBtn.setAttribute('aria-label',inverted?'Flip board to white side':'Flip board to black side');
 });
 timerModeEl.addEventListener('change',()=>{saveSettings();startRoundTimer()});
+// Pause the game whenever the app leaves the screen (home button, app switcher, screen off).
+function pauseForBackground(){if(active&&!paused)pauseTraining()}
+document.addEventListener('pause',pauseForBackground);
+window.addEventListener('pagehide',pauseForBackground);
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseForBackground();
   if(!document.hidden&&active&&audioContext?.state==='suspended')audioContext.resume().catch(()=>setStatus('Audio processing paused. Tap Start to resume.','bad'));
 });
 window.addEventListener('pagehide',saveProgressSession);

@@ -33,9 +33,11 @@ const SQUARE_GRAMMAR=JSON.stringify([...new Set([...FILE_PRONUNCIATIONS.flatMap(
 let target=null, active=false, paused=false, countdownTimer=null, countdownToken=0, inverted=false, showCoordinates=true, score=0, attempts=0, streak=0, model=null, recognizer=null, listening=false, recognitionStarting=false, finalizingAnswer=false, answerFeedbackActive=false, roundTimer=null, feedbackTimer=null, audioContext=null, mediaStream=null, audioSource=null, recognizerNode=null, modelLoadPromise=null;
 let sessionStartedAt=0, sessionSaved=true, sessionMode='', promptStartedAt=0, responseTimes=[], pieceSelected=false, pieceDragging=false, pieceMoved=false, piecePointerX=0, piecePointerY=0, suppressPieceClick=false, moveAnnouncementTimer=null;
 let sequence=[], sequenceIndex=0, pairSequence=[], pairIndex=0, memorySequence=[], memoryIndex=0, memoryFlashTimer=null, memoryFlashIndex=0, challengeTimer=null, challengeEndsAt=0, challengePausedSeconds=60, challengeSeconds=60, lastSpokenTarget='', ignoreNextFinalResult=false, pieceSource=null, pieceType=null, pieceLegalMoves=[], partialAnswerTimer=null, partialAnswerCandidate='', restartListeningAfterFeedback=false;
-const modeLabels={color:'Light or dark',knight:'Knight moves',square:'Name the square',find:'Find the square',weak:'Weak squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement'};
-const modeDescriptions={color:'Picture the square and say light or dark.',knight:'Say every square the knight can reach.',square:'Name the highlighted square.',find:'Tap the square that is named.',weak:'Practise the squares you miss or have not tried yet.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares, then tap them in the same order. A mistake repeats the level.',piece:'Read the move shown on screen, then tap the correct destination square.'};
-const TAP_MODES=['pair','memory','piece','find','color','knight'];
+const modeLabels={color:'Light or dark',knight:'Knight moves',square:'Name the square',find:'Find the square',weak:'Weak squares',sequence:'Random sequences',challenge:'60-second challenge',pair:'Square-to-square',memory:'Memory challenge',piece:'Piece movement',spot:'Spot the move'};
+const modeDescriptions={color:'Picture the square and say light or dark.',knight:'Say every square the knight can reach.',square:'Name the highlighted square.',find:'Tap the square that is named.',weak:'Practise the squares you miss or have not tried yet.',sequence:'Repeat each square in the sequence, in order.',challenge:'Name as many highlighted squares as you can in 60 seconds.',pair:'Tap the two squares in the spoken route, in order.',memory:'Watch the squares, then tap them in the same order. A mistake repeats the level.',piece:'See or hear the move, then make it. You can drag, tap, or say the square.',spot:'Watch a piece move, then pick the square where it landed.'};
+const TAP_MODES=['pair','memory','piece','find','color','knight','spot'];
+const hasVoice=()=>!!window.Capacitor?.Plugins?.NativeSpeech;
+let sessionMaxStreak=0;
 const SQUARES_KEY='chessvision-squares-v1';
 const DAILY_KEY='chessvision-daily-v1';
 const DAILY_GOAL=30;
@@ -100,7 +102,7 @@ function saveProgressSession(){
  const avgResponseMs=responseTimes.length?Math.round(responseTimes.reduce((sum,value)=>sum+value,0)/responseTimes.length):0;
  const record={date:new Date().toISOString(),mode:sessionMode||currentMode(),correct:score,attempts,accuracy:attempts?Math.round(score/attempts*100):0,durationSeconds:duration,avgResponseMs};
  progress.totalSessions=(progress.totalSessions||0)+1;progress.totalCorrect=(progress.totalCorrect||0)+score;
- progress.totalAttempts=(progress.totalAttempts||0)+attempts;progress.bestStreak=Math.max(progress.bestStreak||0,streak);
+ progress.totalAttempts=(progress.totalAttempts||0)+attempts;progress.bestStreak=Math.max(progress.bestStreak||0,sessionMaxStreak);const playedMode=sessionMode||currentMode();progress.bestStreakByMode=progress.bestStreakByMode||{};progress.bestStreakByMode[playedMode]=Math.max(progress.bestStreakByMode[playedMode]||0,sessionMaxStreak);
  progress.totalResponseMs=(progress.totalResponseMs||0)+responseTimes.reduce((sum,value)=>sum+value,0);
  progress.totalResponses=(progress.totalResponses||0)+responseTimes.length;
  if((sessionMode||currentMode())==='challenge')progress.bestChallengeScore=Math.max(progress.bestChallengeScore||0,score);
@@ -112,7 +114,8 @@ function renderProgress(){
  const p=readProgress(),accuracy=p.totalAttempts?Math.round(p.totalCorrect/p.totalAttempts*100):0;
  progressSummary.innerHTML='';
  const averageResponse=p.totalResponses?((p.totalResponseMs||0)/p.totalResponses/1000).toFixed(1)+'s':'—';
- const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],['Best streak',p.bestStreak||0],['Best challenge',p.bestChallengeScore||0],['Avg. response',averageResponse],['Best memory level',readStored(MEMORY_BEST_KEY,0)||'—']];
+ const streakCards=Object.entries(p.bestStreakByMode||{}).filter(([,value])=>value>0).map(([key,value])=>[`${modeLabels[key]||key} streak`,value]);
+ const stats=[['Sessions',p.totalSessions||0],['Correct',p.totalCorrect||0],['Accuracy',p.totalAttempts?accuracy+'%':'—'],...(streakCards.length?streakCards:[['Best streak',p.bestStreak||0]]),['Best challenge',p.bestChallengeScore||0],['Avg. response',averageResponse],['Best memory level',readStored(MEMORY_BEST_KEY,0)||'—']];
  stats.forEach(([label,value])=>{const card=document.createElement('div');card.className='progress-stat';const number=document.createElement('strong');number.textContent=value;const caption=document.createElement('small');caption.textContent=label;card.append(number,caption);progressSummary.appendChild(card)});
  progressTrend.replaceChildren();
  const now=new Date(),days=[];
@@ -195,9 +198,33 @@ function announceText(text){
   },1200);
  },1400);
 }
-function announceMove(){announceText(pieceNotation())}
-function pieceStatus(){setStatus('')}
-function promptTarget(){if(!target||isQuiz())return;if(currentMode()==='find'){setStatus(target,'prompt');if(currentDirection()==='speak')say(`${target[0].toUpperCase()} ${target[1]}`).catch(()=>{});return}if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus('');return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')say(spoken).then(()=>announceText(`${target[0].toUpperCase()}${target[1]}`)).catch(()=>{});else say(spoken)}else lastSpokenTarget=''}
+function announceMove(){if(currentDirection()==='visual')announceText(pieceNotation())}
+const pieceSpoken=()=>`${pieceType} to ${spokenSquare(target)}`;
+function pieceStatus(){
+ if(!active||!target)return;
+ if(currentDirection()==='speak')setStatus('Listen, then move the piece.');
+ else setStatus(`${pieceType} to ${target}`,'prompt');
+}
+function syncPiecePanel(){
+ const on=active&&!paused&&currentMode()==='piece'&&currentDirection()==='speak';
+ quizPanel.hidden=!on;
+ if(on){quizPanel.dataset.mode='piece';document.getElementById('quizQuestion').textContent='Listen, then move';document.getElementById('quizSub').textContent='Tap or drag the piece to the square you heard.'}
+}
+function glideTo(token,squareEl,duration=420){
+ if(!token||!squareEl)return;
+ const from=token.getBoundingClientRect();squareEl.appendChild(token);const to=token.getBoundingClientRect();
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ token.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px)`},{transform:'translate(0,0)'}],{duration,easing:'cubic-bezier(.3,.7,.2,1)'});
+}
+function answerPieceByVoice(raw){
+ if(!active||paused||!target||answerFeedbackActive||currentDirection()==='speak')return;
+ const cleaned=String(raw).toLowerCase().replace(/\[unk\]/g,' ').replace(/\b(knight|bishop|rook|queen|king|pawn|to|move)\b/g,' ');
+ if(!cleaned.trim())return;
+ const square=parseAnswer(cleaned);
+ if(!square){setStatus('Say the square, for example "C three".','bad');return}
+ attemptPieceMove(boardEl.querySelector(`[data-square="${square}"]`));
+}
+function promptTarget(){if(!target||isQuiz())return;if(currentMode()==='find'){setStatus(target,'prompt');if(currentDirection()==='speak')say(`${target[0].toUpperCase()} ${target[1]}`).catch(()=>{});return}if(currentMode()==='piece'){lastSpokenTarget=target;pieceStatus();syncPiecePanel();if(currentDirection()==='speak'&&active&&!paused)say(pieceSpoken()).catch(()=>{});return}if(currentDirection()==='speak'){lastSpokenTarget=target;const spoken=`${target[0].toUpperCase()} ${target[1]}`;if(currentMode()==='square')say(spoken).then(()=>announceText(`${target[0].toUpperCase()}${target[1]}`)).catch(()=>{});else say(spoken)}else lastSpokenTarget=''}
 
 function buildBoard(){
   boardEl.innerHTML='';
@@ -237,14 +264,14 @@ function attemptPieceMove(squareEl){
  if(tapped===target){
   score++;streak++;updateStats();
   const token=boardEl.querySelector('.piece-token');
-  if(token)squareEl.appendChild(token);
+  if(token)glideTo(token,squareEl,380);
   pieceSelected=false;token?.classList.remove('selected');
   boardEl.querySelectorAll('.piece-destination,.piece-drop-hover').forEach(el=>el.classList.remove('piece-destination','piece-drop-hover'));
   showAnswerFeedback(true,squareEl);
  }else{
   streak=0;updateStats();playAnswerSound(false);
   squareEl.classList.add('answer-wrong');
-  setStatus(`Incorrect · try ${pieceNotation()} again.`,'bad');
+  setStatus(currentDirection()==='speak'?'Not that square. Listen again.':`Not that square. Try ${pieceNotation()}.`,'bad');
   window.setTimeout(()=>squareEl.classList.remove('answer-wrong'),600);
  }
 }
@@ -294,7 +321,7 @@ function startPieceChallenge(){
   boardEl.querySelectorAll('.piece-drop-hover').forEach(el=>el.classList.remove('piece-drop-hover'));
  });
  boardEl.querySelector(`[data-square="${from}"]`)?.appendChild(token);
- renderTargetHighlight();pieceStatus();announceMove();
+ renderTargetHighlight();announceMove();promptTarget();
 }
 function enableMoveSound(){
   const AudioContext=window.AudioContext||window.webkitAudioContext;
@@ -354,6 +381,7 @@ function renderTimer(seconds,force=false){
 function startRoundTimer(){
   if(isQuiz()){if(quiz&&active&&!paused&&!answerFeedbackActive)startQuizTimer();else renderTimer(Number(timerModeEl.value)||0);return}
   if(roundTimer){clearInterval(roundTimer);roundTimer=null}
+  if(currentMode()==='piece')return;
   if(currentMode()==='challenge'){renderTimer(Math.max(0,Math.ceil((challengeEndsAt-Date.now())/1000)),true);return}
   const duration=Number(timerModeEl.value);
   renderTimer(duration);
@@ -370,7 +398,7 @@ function startRoundTimer(){
 }
 function renderTargetHighlight(){
   document.querySelectorAll('.target-square,.target-band').forEach(el=>el.classList.remove('target-square','target-band'));
-  if(!target||currentMode()==='piece'||currentDirection()==='speak'||['pair','memory','find','color','knight'].includes(currentMode()))return;
+  if(!target||currentMode()==='piece'||currentDirection()==='speak'||['pair','memory','find','color','knight','spot'].includes(currentMode()))return;
   const mode=currentMode();
   if(mode==='file'||mode==='rank'){
     const selector=mode==='file'?`[data-square^="${target[0]}"]`:`[data-square$="${target[1]}"]`;
@@ -439,11 +467,11 @@ function tapMemory(squareEl){
   const correct=squareEl.dataset.square===memorySequence[memoryIndex];
   attempts++;recordSquare(memorySequence[memoryIndex],correct);
   if(correct){
-    score++;streak++;memoryIndex++;squareEl.dataset.order=memoryIndex;squareEl.classList.add('memory-picked');updateStats();playAnswerSound(true);
+    score++;memoryIndex++;squareEl.dataset.order=memoryIndex;squareEl.classList.add('memory-picked');updateStats();playAnswerSound(true);
     if(memoryIndex<memorySequence.length){setStatus(`Level ${memoryLevel} · ${memoryIndex} of ${memorySequence.length}`);return}
     memoryLocked=true;
     if(memoryLevel>readStored(MEMORY_BEST_KEY,0))writeStored(MEMORY_BEST_KEY,memoryLevel);
-    setStatus(`Level ${memoryLevel} complete!`,'good');TUNES.levelUp();memoryLevel=Math.min(10,memoryLevel+1);
+    streak++;updateStats();setStatus(`Level ${memoryLevel} complete!`,'good');if(streak%5!==0)TUNES.levelUp();memoryLevel=Math.min(10,memoryLevel+1);
     memoryFlashTimer=setTimeout(beginMemory,900);
   }else{
     streak=0;memoryLocked=true;updateStats();playAnswerSound(false);squareEl.classList.add('answer-wrong');
@@ -484,7 +512,7 @@ let countedStreak=0;
 function updateStats(){
   const milestone=streak>countedStreak&&streak%5===0;
   if(milestone){const [effect,message]=MILESTONES[streak]||['crown',`${streak} in a row!`];celebrate(message,effect);TUNES[effect]()}
-  countedStreak=streak;
+  countedStreak=streak;if(streak>sessionMaxStreak)sessionMaxStreak=streak;
   if(score>countedScore){const days=readStored(DAILY_KEY,{}),key=dayKey(new Date());days[key]=(days[key]||0)+score-countedScore;writeStored(DAILY_KEY,days);renderDaily();if(days[key]>=DAILY_GOAL&&days[key]-(score-countedScore)<DAILY_GOAL&&!(streak%5===0&&streak)){celebrate('Daily goal reached!');TUNES.levelUp()}}
   countedScore=score;
   scoreEl.textContent=score;streakEl.textContent=streak;
@@ -492,6 +520,7 @@ function updateStats(){
 }
 function checkAnswer(raw){
   if(isQuiz()){answerQuiz(raw);return}
+  if(currentMode()==='piece'){answerPieceByVoice(raw);return}
   if(!active||!target||answerFeedbackActive||currentDirection()==='speak'||['pair','memory'].includes(currentMode()))return;
   const mode=currentMode();
   if(!String(raw).replace(/\[unk\]/g,'').trim())return;
@@ -503,7 +532,7 @@ function checkAnswer(raw){
   recordSquare(target,value===expected);
   if(value===expected){
     if(mode==='sequence'){
-      score++;streak++;sequenceIndex++;updateStats();playAnswerSound(true);nextSequenceItem();
+      score++;sequenceIndex++;updateStats();playAnswerSound(true);nextSequenceItem();
       return;
     }
     score++;streak++;updateStats();showAnswerFeedback(true);
@@ -585,7 +614,7 @@ function beginTrainingRound(){
  if(!active||paused)return;
  clearModeTimers();
  if(currentMode()==='challenge')startChallenge();
- if(currentMode()==='piece'){startPieceChallenge();updateRunControls();return}
+ if(currentMode()==='piece'){startPieceChallenge();if(currentDirection()==='visual'&&hasVoice()&&!listening)void startListening();else if(currentDirection()==='speak'){disconnectMicrophone();listening=false;recognitionStarting=false}updateRunControls();return}
  if(isQuiz()){askQuiz();updateRunControls();return}
  if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else chooseSquare();
  if(currentDirection()==='speak'||TAP_MODES.includes(currentMode())){
@@ -602,7 +631,7 @@ function start(){
  if(active){if(paused)resumeTraining();else pauseTraining();return}
  clearAnswerFeedback();stopChallenge();window.Capacitor?.Plugins?.NativeTTS?.stop?.().catch?.();
  boardEl.classList.add('game-initializing');
- enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;memoryLevel=1;clearMemoryMarks();sessionMode=currentMode();updateStats();
+ enableMoveSound();active=true;paused=false;score=0;attempts=0;streak=0;sessionMaxStreak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;sessionStartedAt=Date.now();sessionSaved=false;memoryLevel=1;clearMemoryMarks();sessionMode=currentMode();updateStats();
  nextBtn.disabled=true;stopBtn.disabled=false;setStatus('Get ready…');runCountdown(beginTrainingRound);updateRunControls();
 }
 function pauseTraining(){
@@ -620,7 +649,7 @@ function resumeTraining(){
   if(currentMode()==='challenge')startChallenge(challengePausedSeconds);
   if(isQuiz()){askQuiz();updateRunControls();return}
   if(currentDirection()==='visual'&&!TAP_MODES.includes(currentMode()))void startListening();
-  else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else{if(currentMode()==='find')startRoundTimer();promptTarget()}updateRunControls()}
+  else {if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else{if(currentMode()==='find')startRoundTimer();promptTarget()}if(currentMode()==='piece'&&currentDirection()==='visual'&&hasVoice()&&!listening)void startListening();updateRunControls()}
  });updateRunControls();
 }
 function stopTraining(){
@@ -674,7 +703,7 @@ async function startListening(){
    await plugin.start();
    listening=true;recognitionStarting=false;
    if(!active||paused){disconnectMicrophone();listening=false;return}
-   if(!isQuiz()){startRoundTimer();setStatus('Listening. Say a square.')}
+   if(!isQuiz()){startRoundTimer();if(currentMode()==='piece')pieceStatus();else setStatus('Listening. Say a square.')}
  }catch(error){
    recognitionStarting=false;listening=false;active=false;
    console.error('Could not start offline Vosk speech recognition.',error);
@@ -750,19 +779,90 @@ soundBtn.addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem
 renderSoundButton();
 document.querySelectorAll('.header-actions button,#flipBtn,#coordinatesBtn,#stopBtn,#nextBtn').forEach(b=>b.addEventListener('click',()=>{enableMoveSound();TUNES.tap()}));
 // Eyes-free quizzes: the question is read aloud, then the microphone opens.
-const QUIZ_MODES=['color','knight'];
+const QUIZ_MODES=['color','knight','spot'];
 const isQuiz=()=>QUIZ_MODES.includes(currentMode());
 let quiz=null,quizToken=0,quizTimeout=null;
-const quizPanel=document.getElementById('quizPanel');
+const quizPanel=document.getElementById('quizPanel'),spotOptionsEl=document.getElementById('spotOptions');
+const shuffle=list=>{const out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out};
 const squareColor=square=>(files.indexOf(square[0])+Number(square[1]))%2===0?'light':'dark';
 function knightMoves(from){
  const f=files.indexOf(from[0]),r=Number(from[1]);
  return [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]].map(([x,y])=>[f+x,r+y]).filter(([x,y])=>x>=0&&x<8&&y>=1&&y<=8).map(([x,y])=>files[x]+y);
 }
 const spokenSquare=square=>`${square[0].toUpperCase()} ${square[1]}`;
-function clearQuizMarks(){boardEl.querySelectorAll('.quiz-found,.quiz-missed,.answer-correct,.answer-wrong').forEach(el=>el.classList.remove('quiz-found','quiz-missed','answer-correct','answer-wrong'))}
+function clearQuizMarks(){boardEl.querySelectorAll('.quiz-found,.quiz-missed,.answer-correct,.answer-wrong,.spot-option').forEach(el=>el.classList.remove('quiz-found','quiz-missed','answer-correct','answer-wrong','spot-option'))}
 function markSquare(square,name){boardEl.querySelector(`[data-square="${square}"]`)?.classList.add(name)}
-function stopQuiz(){quizToken++;if(quizTimeout){clearTimeout(quizTimeout);quizTimeout=null}quiz=null;quizPanel.hidden=true;clearQuizMarks()}
+function stopQuiz(){quizToken++;if(quizTimeout){clearTimeout(quizTimeout);quizTimeout=null}quiz=null;quizPanel.hidden=true;clearQuizMarks();spotOptionsEl.replaceChildren();boardEl.querySelectorAll('.spot-token').forEach(el=>el.remove())}
+// Spot the move: a piece moves on the board, vanishes, and you pick where it landed.
+function startSpot(){
+ const steps=Math.min(3,1+Math.floor(streak/5));
+ const piece=PIECES[Math.floor(Math.random()*PIECES.length)].name;
+ let path=[];
+ for(let tries=0;tries<80;tries++){
+  path=[randomSquare()];
+  while(path.length<=steps){
+   const choices=pieceMoves(piece,path[path.length-1]).filter(s=>!path.includes(s));
+   if(!choices.length)break;
+   path.push(choices[Math.floor(Math.random()*choices.length)]);
+  }
+  if(path.length===steps+1)break;
+ }
+ const answer=path[path.length-1];
+ const pool=[...pieceMoves(piece,path[path.length-2]),...pieceMoves(piece,path[0]),...pieceMoves(piece,answer)].filter(s=>s!==answer&&s!==path[0]);
+ const wrong=shuffle([...new Set(pool)]).slice(0,3);
+ while(wrong.length<3){const s=randomSquare();if(s!==answer&&s!==path[0]&&!wrong.includes(s))wrong.push(s)}
+ target=null;promptStartedAt=0;
+ quiz={mode:'spot',square:path[0],piece,path,answer,options:shuffle([answer,...wrong]),phase:'watch',mistakes:0,targets:[],found:new Set()};
+ quizPanel.hidden=false;quizPanel.dataset.mode='spot';
+ document.getElementById('quizQuestion').textContent=`Watch the ${piece.toLowerCase()}`;
+ document.getElementById('quizSub').textContent=steps>1?`${steps} moves in a row`:'One move';
+ spotOptionsEl.replaceChildren();renderTimer(Number(timerModeEl.value)||0);setStatus('');
+ void playSpot();
+}
+function spotToken(type){const el=document.createElement('span');el.className='piece-token spot-token';el.appendChild(renderPiece(type));return el}
+async function playSpot(){
+ const token=quizToken,q=quiz,wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms)),gone=()=>token!==quizToken||!active||paused;
+ disconnectMicrophone();listening=false;recognitionStarting=false;
+ const piece=spotToken(q.piece);
+ boardEl.querySelector(`[data-square="${q.path[0]}"]`)?.appendChild(piece);
+ piece.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+ if(window.Capacitor?.Plugins?.NativeTTS)await Promise.race([say(`Watch the ${q.piece}.`,true).catch(()=>{}),wait(4000)]);
+ else await wait(500);
+ for(let i=1;i<q.path.length;i++){
+  await wait(380);if(gone())return;
+  glideTo(piece,boardEl.querySelector(`[data-square="${q.path[i]}"]`),560);
+  playNotes([[300+i*50,0,.09]],'triangle',.07);
+  await wait(760);if(gone())return;
+ }
+ await wait(250);if(gone())return;
+ piece.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'});
+ await wait(300);if(gone())return;
+ piece.remove();
+ q.options.forEach(square=>{
+  const button=document.createElement('button');button.type='button';button.dataset.square=square;button.textContent=square;
+  spotOptionsEl.appendChild(button);markSquare(square,'spot-option');
+ });
+ document.getElementById('quizQuestion').textContent=`Where did the ${q.piece.toLowerCase()} land?`;
+ document.getElementById('quizSub').textContent='Tap a square or say it.';
+ q.phase='choose';promptStartedAt=Date.now();
+ await speakThenListen(`Where did the ${q.piece} land?`);
+}
+function revealSpot(correct,chosen){
+ const q=quiz;
+ boardEl.querySelectorAll('.spot-token').forEach(el=>el.remove());
+ boardEl.querySelectorAll('.spot-option').forEach(el=>el.classList.remove('spot-option'));
+ spotOptionsEl.querySelectorAll('button').forEach(button=>{
+  button.disabled=true;
+  if(button.dataset.square===q.answer)button.classList.add('right');
+  else if(button.dataset.square===chosen)button.classList.add('wrong');
+ });
+ const landing=boardEl.querySelector(`[data-square="${q.answer}"]`);
+ landing?.classList.add(correct?'answer-correct':'quiz-missed');
+ if(!correct&&chosen)markSquare(chosen,'answer-wrong');
+ const piece=spotToken(q.piece);landing?.appendChild(piece);
+ piece.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:240,easing:'ease-out'});
+}
+const quizSpoken=()=>quiz.mode==='color'?spokenSquare(quiz.square):quiz.mode==='knight'?`Knight on ${spokenSquare(quiz.square)}`:`Where did the ${quiz.piece} land?`;
 function renderQuizProgress(){
  document.getElementById('quizSub').textContent=quiz.mode==='color'?'Is it light or dark?':`Where can it go? ${quiz.found.size} of ${quiz.targets.length} found`;
 }
@@ -771,10 +871,11 @@ function askQuiz(prefix=''){
  const previous=quiz?.square;stopQuiz();
  if(roundTimer){clearInterval(roundTimer);roundTimer=null}
  answerFeedbackActive=false;
- let square;do{square=randomSquare()}while(square===previous);
  const mode=currentMode();
+ if(mode==='spot'){startSpot();return}
+ let square;do{square=randomSquare()}while(square===previous);
  target=square;promptStartedAt=Date.now();
- quiz={mode,square,targets:mode==='knight'?knightMoves(square):[],found:new Set()};
+ quiz={mode,square,targets:mode==='knight'?knightMoves(square):[],found:new Set(),mistakes:0};
  quizPanel.hidden=false;quizPanel.dataset.mode=mode;
  document.getElementById('quizQuestion').textContent=mode==='color'?square:`Knight on ${square}`;
  renderQuizProgress();setStatus('');renderTimer(Number(timerModeEl.value)||0);
@@ -788,7 +889,7 @@ async function speakThenListen(text){
   setStatus('Listen…');
   await Promise.race([say(text,true).catch(()=>{}),new Promise(resolve=>window.setTimeout(resolve,7000))]);
  }
- if(token!==quizToken||!active||paused)return;
+ if(token!==quizToken||!active||paused||answerFeedbackActive)return;
  setStatus(window.Capacitor?.Plugins?.NativeSpeech?'Listening…':'Tap your answer.');
  startQuizTimer();
  if(window.Capacitor?.Plugins?.NativeSpeech)void startListening();
@@ -812,6 +913,7 @@ function finishQuiz(delay,prefix=''){
 }
 function revealQuiz(reason){
  if(!quiz||answerFeedbackActive)return;
+ if(quiz.mode==='spot'){quizToken++;quiz.phase='done';setStatus(`${reason} It landed on ${quiz.answer}.`,'bad');revealSpot(false,'');finishQuiz(1800);return}
  if(quiz.mode==='color'){const answer=squareColor(quiz.square);setStatus(`${reason} ${quiz.square} is ${answer}.`,'bad');markSquare(quiz.square,'quiz-missed');finishQuiz(1300,`It was ${answer}. `);return}
  const missing=quiz.targets.filter(square=>!quiz.found.has(square));
  missing.forEach(square=>markSquare(square,'quiz-missed'));
@@ -821,6 +923,19 @@ function answerQuiz(raw){
  if(!quiz||!active||paused||answerFeedbackActive)return;
  const text=String(raw).toLowerCase().replace(/\[unk\]/g,' ').trim();
  if(!text)return;
+ if(quiz.mode==='spot'){
+  if(quiz.phase!=='choose')return;
+  const said=parseAnswer(text);
+  if(!said||!quiz.options.includes(said))return;
+  const correct=said===quiz.answer;
+  attempts++;if(promptStartedAt)responseTimes.push(Date.now()-promptStartedAt);
+  recordSquare(quiz.answer,correct);
+  if(correct){score++;streak++}else streak=0;
+  quiz.phase='done';updateStats();playAnswerSound(correct);
+  setStatus(correct?`Yes, it landed on ${quiz.answer}.`:`No, it landed on ${quiz.answer}.`,correct?'good':'bad');
+  revealSpot(correct,said);finishQuiz(correct?1200:1900);
+  return;
+ }
  if(quiz.mode==='color'){
   const said=text.match(/\b(light|white|dark|black)\b/)?.[1];
   if(!said)return;
@@ -836,11 +951,14 @@ function answerQuiz(raw){
  if(!square||square===quiz.square||quiz.found.has(square))return;
  attempts++;
  if(quiz.targets.includes(square)){
-  quiz.found.add(square);score++;streak++;updateStats();playAnswerSound(true);markSquare(square,'quiz-found');renderQuizProgress();
-  if(quiz.found.size===quiz.targets.length){setStatus(`All ${quiz.targets.length} found!`,'good');TUNES.levelUp();finishQuiz(1300)}
+  quiz.found.add(square);score++;updateStats();playAnswerSound(true);markSquare(square,'quiz-found');renderQuizProgress();
+  if(quiz.found.size===quiz.targets.length){
+   if(quiz.mistakes){setStatus(`All ${quiz.targets.length} found, but with a miss. No streak point.`);finishQuiz(1700)}
+   else{streak++;updateStats();setStatus(`All ${quiz.targets.length} found!`,'good');if(streak%5!==0)TUNES.levelUp();finishQuiz(1300)}
+  }
   else setStatus(`${square} is right.`,'good');
  }else{
-  streak=0;updateStats();playAnswerSound(false);markSquare(square,'answer-wrong');
+  quiz.mistakes++;streak=0;updateStats();playAnswerSound(false);markSquare(square,'answer-wrong');
   setStatus(`The knight cannot reach ${square}.`,'bad');
   window.setTimeout(()=>boardEl.querySelector(`[data-square="${square}"]`)?.classList.remove('answer-wrong'),700);
  }
@@ -848,10 +966,12 @@ function answerQuiz(raw){
 quizPanel.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;
  if(button.dataset.color)answerQuiz(button.dataset.color);
- else if(quiz&&active&&!paused&&!answerFeedbackActive)void speakThenListen(quiz.mode==='color'?spokenSquare(quiz.square):`Knight on ${spokenSquare(quiz.square)}`);
+ else if(button.dataset.square)answerQuiz(button.dataset.square);
+ else if(currentMode()==='piece'){if(active&&!paused&&!answerFeedbackActive&&currentDirection()==='speak')say(pieceSpoken()).catch(()=>{})}
+ else if(quiz&&active&&!paused&&!answerFeedbackActive&&(quiz.mode!=='spot'||quiz.phase==='choose'))void speakThenListen(quizSpoken());
 });
 // Modern pickers that drive the hidden selects.
-const modeSubtitles={square:'Say the highlighted square',find:'Tap the named square',color:'Eyes-free: picture it',knight:'Eyes-free: find its jumps',weak:'Practise your misses',challenge:'Beat the clock',memory:'Repeat the pattern',piece:'Move the piece there'};
+const modeSubtitles={square:'Say the highlighted square',find:'Tap the named square',color:'Eyes-free: picture it',knight:'Eyes-free: find its jumps',weak:'Practise your misses',challenge:'Beat the clock',memory:'Repeat the pattern',piece:'Move the piece there',spot:'Where did it land?'};
 function setupChips(select,className){
  const box=document.createElement('div');box.className=className;box.setAttribute('role','group');
  Array.from(select.options).forEach(option=>{
@@ -861,7 +981,8 @@ function setupChips(select,className){
   button.addEventListener('click',()=>{enableMoveSound();TUNES.tap();if(select.value===option.value)return;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}))});
   box.appendChild(button);
  });
- const refresh=()=>box.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.value===select.value));b.disabled=select.disabled});
+ const refresh=()=>box.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.value===select.value));b.disabled=select.disabled;const option=Array.from(select.options).find(o=>o.value===b.dataset.value),label=b.querySelector('strong');if(option&&label&&label.textContent!==option.textContent)label.textContent=option.textContent});
+ select.refreshChips=refresh;
  select.classList.add('native-select-source');select.after(box);
  select.addEventListener('change',refresh);
  new MutationObserver(refresh).observe(select,{attributes:true});
@@ -871,7 +992,10 @@ function renderModeBar(){
  const seconds=Number(timerModeEl.value);
  document.getElementById('modeName').textContent=modeLabels[currentMode()]||currentMode();
  document.getElementById('modeMeta').textContent=currentMode()==='challenge'?'60s':['memory','piece'].includes(currentMode())?'':seconds?`${seconds}s each`:'No timer';
- document.getElementById('directionField').hidden=['color','knight','memory','piece'].includes(currentMode());
+ document.getElementById('directionField').hidden=['color','knight','memory','spot'].includes(currentMode());
+ const labels=currentMode()==='piece'?['See it, say it','Hear it, move it']:['I name it','I hear and repeat'];
+ Array.from(directionEl.options).forEach((option,index)=>{option.textContent=labels[index]});
+ directionEl.refreshChips?.();
 }
 setupChips(modeEl,'mode-tiles');setupChips(timerModeEl,'segmented');setupChips(directionEl,'segmented');
 modeEl.addEventListener('change',renderModeBar);timerModeEl.addEventListener('change',renderModeBar);
@@ -894,18 +1018,31 @@ THEMES.forEach(([id,label,color])=>{
 });
 applyTheme(readStored(THEME_KEY,'forest'));
 buildBoard();updateModeUI();renderDaily();coordinatesBtn.setAttribute('aria-pressed',String(showCoordinates));coordinatesBtn.setAttribute('aria-label',showCoordinates?'Hide board coordinates':'Show board coordinates');
+const MIC_ASKED_KEY='chessvision-mic-asked-v1';
+async function askForMicrophone(){
+ const plugin=window.Capacitor?.Plugins?.NativeSpeech;
+ if(!plugin?.checkPermissions||!plugin?.requestPermissions)return;
+ try{
+  const current=(await plugin.checkPermissions())?.microphone;
+  if(current==='granted'||readStored(MIC_ASKED_KEY,false))return;
+  writeStored(MIC_ASKED_KEY,true);
+  const result=(await plugin.requestPermissions())?.microphone;
+  if(result!=='granted')setStatus('Microphone is off, so voice answers will not work. You can turn it on in your phone\'s app settings.','bad');
+ }catch(error){console.warn('Microphone permission request failed',error)}
+}
+window.setTimeout(askForMicrophone,700);
 startBtn.addEventListener('click',start);
 stopBtn.addEventListener('click',stopTraining);
 nextBtn.addEventListener('click',()=>{if(active&&!answerFeedbackActive){if(isQuiz()){revealQuiz('Skipped.');return}if(currentMode()==='sequence')beginSequence();else if(currentMode()==='pair')showPairPrompt();else if(currentMode()==='memory')beginMemory();else if(currentMode()==='piece')startPieceChallenge();else chooseSquare()}});
-modeEl?.addEventListener('change',()=>{if(active)stopTraining();saveSettings();updateModeUI();score=0;attempts=0;streak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;pairSequence=[];pairIndex=0;memorySequence=[];memoryIndex=0;updateStats();setStatus('New mode selected. Tap Start to begin a new game.');});
-directionEl?.addEventListener('change',()=>{saveSettings();renderTargetHighlight();if(active&&!paused){promptTarget();if(!TAP_MODES.includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
+modeEl?.addEventListener('change',()=>{if(active)stopTraining();saveSettings();updateModeUI();score=0;attempts=0;streak=0;sessionMaxStreak=0;responseTimes=[];promptStartedAt=0;sequence=[];sequenceIndex=0;pairSequence=[];pairIndex=0;memorySequence=[];memoryIndex=0;updateStats();setStatus('New mode selected. Tap Start to begin a new game.');});
+directionEl?.addEventListener('change',()=>{saveSettings();renderTargetHighlight();if(active&&!paused){if(currentMode()==='piece'){if(currentDirection()==='speak'){disconnectMicrophone();listening=false;recognitionStarting=false;promptTarget()}else{if(hasVoice()&&!listening)void startListening();pieceStatus();syncPiecePanel()}return}promptTarget();if(!TAP_MODES.includes(currentMode())&&currentDirection()==='visual'&&!listening)void startListening();else if(currentDirection()==='speak')setStatus('Listen to the prompt, then tap the matching square on the board.')}});
 voiceSelectEl?.addEventListener('change',()=>{saveSettings();window.Capacitor?.Plugins?.NativeTTS?.setVoice?.({name:voiceSelectEl.value}).catch?.(error=>console.warn('Could not change TTS voice',error));if(active&&currentDirection()==='speak')promptTarget()});
 boardEl.addEventListener('click',event=>{
   if(!active||paused||answerFeedbackActive)return;
   const squareEl=event.target.closest('.square');if(!squareEl)return;
   const tapped=squareEl.dataset.square,mode=currentMode();
   if(mode==='color')return;
-  if(mode==='knight'){answerQuiz(tapped);return}
+  if(mode==='knight'||mode==='spot'){answerQuiz(tapped);return}
   if(mode==='piece'){
     if(suppressPieceClick)return;
     const token=event.target.closest('.piece-token');
@@ -922,10 +1059,10 @@ boardEl.addEventListener('click',event=>{
   if(mode==='pair'){
     attempts++;
     if(tapped===pairSequence[pairIndex]){
-      score++;streak++;updateStats();playAnswerSound(true);
+      score++;updateStats();playAnswerSound(true);
       squareEl.classList.add('answer-correct');
       pairIndex++;
-      if(pairIndex===2){setStatus('Route completed!','good');window.setTimeout(()=>{if(active)showPairPrompt()},500)}
+      if(pairIndex===2){streak++;updateStats();setStatus('Route completed!','good');window.setTimeout(()=>{if(active)showPairPrompt()},500)}
       else setStatus('Correct. Now tap the destination square.');
     }else{
       streak=0;updateStats();playAnswerSound(false);
@@ -938,7 +1075,7 @@ boardEl.addEventListener('click',event=>{
   if(currentDirection()!=='speak'&&mode!=='find')return;
   const correct=mode==='file'?tapped[0]===target[0]:mode==='rank'?tapped[1]===target[1]:tapped===target;
   attempts++;recordSquare(target,correct);
-  if(correct){score++;streak++;updateStats();if(mode==='sequence'){sequenceIndex++;playAnswerSound(true);nextSequenceItem()}else showAnswerFeedback(true,squareEl)}
+  if(correct){score++;if(mode!=='sequence')streak++;updateStats();if(mode==='sequence'){sequenceIndex++;playAnswerSound(true);nextSequenceItem()}else showAnswerFeedback(true,squareEl)}
   else{streak=0;updateStats();showAnswerFeedback(false,squareEl)}
 });
 coordinatesBtn.addEventListener('click',()=>{
